@@ -1,0 +1,3133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atom Lab</title>
+<style>
+  :root { --bg:#0b0d12; --panel:#141821; --ink:#e7eaf0; --dim:#8a93a6; --line:#262d3b; --acc:#6aa9ff; }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) { --bg:#f3f5f9; --panel:#ffffff; --ink:#1b2130; --dim:#5d6678; --line:#d7dce6; --acc:#2563eb; }
+  }
+  :root[data-theme="dark"] { --bg:#0b0d12; --panel:#141821; --ink:#e7eaf0; --dim:#8a93a6; --line:#262d3b; --acc:#6aa9ff; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink); font:13px/1.4 system-ui, -apple-system, Segoe UI, sans-serif; overflow:hidden; }
+  canvas { position:fixed; inset:0; width:100%; height:100%; display:block; cursor:grab; touch-action:none; }
+  canvas.drag { cursor:grabbing; }
+  #panel { position:fixed; top:12px; right:12px; width:264px; max-height:calc(100% - 24px); overflow:auto; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; box-shadow:0 6px 24px rgba(0,0,0,.25); }
+  #panel h1 { font-size:15px; margin:0 0 2px; }
+  #panel .sub { color:var(--dim); margin-bottom:10px; }
+  #panel h2 { font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:12px 0 6px; }
+  #panel label { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:4px 0; }
+  select, button { font:inherit; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:5px 8px; }
+  select { width:100%; }
+  button { cursor:pointer; }
+  button.on { background:var(--accent, #3a7bd5); color:#fff; border-color:transparent; }
+  button:hover { border-color:var(--acc); }
+  .row { display:flex; flex-wrap:wrap; gap:6px; }
+  .row button { flex:1 1 auto; }
+  input[type=range] { flex:1; min-width:0; }
+  input[type=checkbox] { accent-color:var(--acc); }
+  #stats { font-variant-numeric: tabular-nums; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:8px; min-height:40px; }
+  #stats div { display:flex; justify-content:space-between; }
+  #info { position:fixed; left:12px; bottom:12px; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px 10px; max-width:300px; pointer-events:none; display:none; }
+  #hint { position:fixed; left:12px; top:12px; color:var(--dim); pointer-events:none; }
+  #menu { position:fixed; inset:0; z-index:50; display:none; align-items:center; justify-content:center; background:radial-gradient(ellipse at 50% 40%, #16202f 0%, #07090d 70%); color:#e7eaf0; overflow:auto; }
+  #menu .box { width:min(880px, 94vw); padding:24px 0; text-align:center; }
+  #menu h1 { font-size:44px; letter-spacing:.04em; margin:0 0 6px; font-weight:600; }
+  #menu .tag { color:#8a93a6; margin-bottom:26px; }
+  #menu button { background:#1a2130; color:#e7eaf0; border:1px solid #2c3647; padding:9px 16px; border-radius:8px; }
+  #menu button.big { font-size:20px; padding:12px 40px; background:#2f6fe0; border-color:transparent; }
+  #menu button:hover { border-color:#6aa9ff; }
+  .slots { display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; margin:14px 0; }
+  @media (max-width: 700px) { .slots { grid-template-columns:repeat(2, 1fr); } }
+  .slot { background:#111723; border:1px solid #263044; border-radius:10px; padding:14px; text-align:left; min-height:122px; display:flex; flex-direction:column; gap:6px; }
+  .slot b { font-size:15px; }
+  .slot .meta { color:#8a93a6; font-size:12px; flex:1; }
+  .slot .acts { display:flex; gap:6px; flex-wrap:wrap; }
+  .slot .acts button { padding:5px 10px; font-size:12px; }
+  .pick { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin:16px 0; }
+  .pick .opt { width:280px; background:#111723; border:1px solid #263044; border-radius:10px; padding:16px; text-align:left; }
+  .pick .opt p { color:#8a93a6; margin:6px 0 12px; }
+  #edModal { position:fixed; inset:0; z-index:60; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.55); }
+  #edModal .card { width:min(460px, 94vw); max-height:92vh; overflow:auto; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  #edModal .grid { display:grid; grid-template-columns:1fr 1fr; gap:8px 12px; }
+  #edModal label { display:flex; flex-direction:column; gap:3px; margin:0; font-size:12px; color:var(--dim); }
+  #edModal input[type=text], #edModal input[type=number] { font:inherit; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:5px 8px; width:100%; }
+  #edModal label.chk { flex-direction:row; align-items:center; gap:6px; }
+  #mpModal { position:fixed; inset:0; z-index:70; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.55); }
+  #mpModal .card { width:min(540px, 94vw); max-height:92vh; overflow:auto; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  #mpModal textarea { width:100%; height:96px; font:11px/1.3 ui-monospace, monospace; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:6px; resize:vertical; word-break:break-all; }
+  #mpModal p { margin:6px 0; color:var(--dim); }
+  #mpCursors { position:fixed; inset:0; pointer-events:none; z-index:20; overflow:hidden; }
+  .mpc { position:absolute; transform:translate(-4px,-4px); font-size:11px; white-space:nowrap; }
+  .mpc i { display:inline-block; width:10px; height:10px; border-radius:50%; border:2px solid #fff; vertical-align:middle; }
+  .mpc b { margin-left:4px; padding:1px 5px; border-radius:4px; color:#111; font-weight:600; }
+  .cel { display:flex; align-items:center; gap:6px; margin:3px 0; }
+  .cel span.sw { width:10px; height:10px; border-radius:50%; flex:none; }
+  .cel span.nm { flex:1; }
+  .cel button { padding:2px 7px; font-size:12px; }
+  @media (max-width: 640px) {
+    #panel { left:8px; right:8px; top:auto; bottom:8px; width:auto; max-height:45%; }
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hint">Drag to turn (or to move atoms in Drag mode, G or hold Shift to switch) · wheel, pinch or +/− to zoom · R resets · double-click adds an atom<span id="fps" style="margin-left:12px;display:none"></span><span id="godHint" style="display:none;color:#ffb347"> · God Mode: X deletes the atom under the pointer, F freezes it</span></div>
+<div id="info"></div>
+<div id="mpCursors"></div>
+<div id="mpModal"><div class="card"><h2 id="mpTitle" style="margin:0 0 4px;font-size:16px"></h2><div id="mpBody"></div></div></div>
+<div id="menu"><div class="box" id="menuBox"></div></div>
+<div id="edModal"><div class="card">
+  <h2 style="margin:0 0 4px;font-size:16px" id="edTitle">New element</h2>
+  <div style="color:var(--dim);margin-bottom:10px;font-size:12px">Everything here is a number the simulation uses. Start from a real element if you like, then change what you want.</div>
+  <label style="margin-bottom:8px">Copy values from <select id="edCopy"></select></label>
+  <div class="grid">
+    <label>Name<input type="text" id="edName" maxlength="24"></label>
+    <label>Symbol (1 to 3 letters)<input type="text" id="edSym" maxlength="3"></label>
+    <label>Atomic number (sets cloud size)<input type="number" id="edZ" min="1" max="118" step="1"></label>
+    <label>Mass (u)<input type="number" id="edMass" min="1" max="500" step="0.1"></label>
+    <label>Covalent radius (pm)<input type="number" id="edRc" min="20" max="250" step="1"></label>
+    <label>Electronegativity<input type="number" id="edEn" min="0.5" max="4.5" step="0.05"></label>
+    <label>Valence electrons<input type="number" id="edVe" min="1" max="8" step="1"></label>
+    <label>Period (shell)<input type="number" id="edPer" min="1" max="7" step="1"></label>
+    <label>Orbital block<select id="edBlock"><option value="s">s / p (main group)</option><option value="d">d (transition metal)</option><option value="f">f</option></select></label>
+    <label>Colour<input type="color" id="edCol" style="width:100%;height:30px;padding:0"></label>
+    <label class="chk"><input type="checkbox" id="edMetal"> Metal</label>
+    <label class="chk"><input type="checkbox" id="edNoble"> Noble gas (never bonds)</label>
+    <label>Max bonds (blank = automatic)<input type="number" id="edCap" min="0" step="1"></label>
+    <label class="chk" style="grid-column:1/3"><input type="checkbox" id="edIonic"> Ionic bonds only (like sodium)</label>
+  </div>
+  <div id="edErr" style="color:#e5484d;min-height:18px;margin-top:8px;font-size:12px"></div>
+  <div class="row" style="margin-top:6px"><button id="edSave" class="on">Save element</button><button id="edCancel">Cancel</button></div>
+</div></div>
+<div id="panel">
+  <h1>Atom Lab</h1>
+  <div class="sub">Bonds follow valence, electronegativity and VSEPR geometry.</div>
+
+  <div class="row" style="margin-bottom:6px"><button id="mSave">Save</button><button id="mMenu">Slots</button></div>
+  <div id="slotName" style="color:var(--dim);font-size:12px;margin-bottom:4px"></div>
+  <div id="mpBox">
+    <h2 style="margin-top:8px">Multiplayer</h2>
+    <label><span>Your name</span><input id="mpName" type="text" maxlength="16" value="Player" style="width:120px"></label>
+    <div id="mpIdle"><button id="mpHost" style="width:100%">Host a game</button><div style="color:var(--dim);font-size:11px;margin-top:4px">Friends join with the room code, from the first screen ("Join a friend's game").</div></div>
+    <div id="mpHosting" style="display:none">
+      <div style="font-size:12px;margin-bottom:4px">Room code: <b id="mpCodeTxt" style="letter-spacing:3px;font-size:15px"></b></div>
+      <div id="mpList" style="font-size:12px;margin-bottom:6px"></div>
+      <div class="row"><button id="mpInvite">Show code</button><button id="mpStop">Stop hosting</button></div>
+      <label><span>Guests may change temperature</span><input id="mpAllowT" type="checkbox" checked></label>
+      <label><span>Guests may clear the world</span><input id="mpAllowC" type="checkbox"></label>
+    </div>
+    <div id="mpGuest" style="display:none">
+      <div id="mpGList" style="font-size:12px;margin-bottom:6px"></div>
+      <button id="mpLeave" style="width:100%">Leave game</button>
+    </div>
+  </div>
+  <label style="margin:8px 0 4px"><span><b style="color:#ffb347">&#9889; God Mode</b></span><input id="tGod" type="checkbox"></label>
+  <div id="godBox" style="display:none;border:1px solid #6b4a14;background:rgba(255,179,71,.06);border-radius:8px;padding:8px;margin-bottom:8px">
+    <div style="color:var(--dim);font-size:12px;margin-bottom:6px">Change the rules. Every number the simulation uses can be set to anything, so things may blow up. That is the point. Turning God Mode off puts the physics back to normal (your element edits stay).</div>
+    <h2 style="margin-top:4px">Elements</h2>
+    <div class="row"><button id="gEditSel">Edit selected element</button><button id="gNewEl">New element</button></div>
+    <div class="row" style="margin-top:6px"><button id="gResetEl">Reset all elements</button></div>
+    <div style="color:var(--dim);font-size:11px;margin-top:4px">Works on the real elements too: give carbon 30 valence electrons, make iron an ionic-only element, set any number you like.</div>
+    <h2>Bonding rules</h2>
+    <label><span>Thermostat (hold temperature)</span><input id="gThermo" type="checkbox" checked></label>
+    <label><span>Noble gases can bond</span><input id="gNoble" type="checkbox"></label>
+    <label><span>Metals bond covalently</span><input id="gMetalCov" type="checkbox"></label>
+    <label><span>No ionic bonds</span><input id="gNoIonic" type="checkbox"></label>
+    <label><span>Max bonds for every atom</span><span><input id="gCapOn" type="checkbox"> <input id="gCap" type="number" min="0" step="1" value="4" style="width:60px"></span></label>
+    <h2>Physics</h2>
+    <label><span>Temperature (K, any)</span><input id="gTemp" type="number" step="10" value="300" style="width:90px"></label>
+    <div id="godParams"></div>
+    <h2>Atoms</h2>
+    <div class="row"><input id="gCount" type="number" min="1" step="10" value="200" style="width:70px"><button id="gAdd">Add that many</button></div>
+    <div class="row" style="margin-top:6px"><button id="gFreeze">Freeze all</button><button id="gThaw">Unfreeze all</button></div>
+    <div class="row" style="margin-top:6px"><button id="gStop">Stop all motion</button><button id="gKick">Random velocities</button></div>
+    <div class="row" style="margin-top:6px"><button id="gBreak">Break all bonds</button><button id="gPhysReset">Reset physics</button></div>
+    <div style="color:var(--dim);font-size:11px;margin-top:4px">Keys: X deletes the atom under the pointer, F freezes or thaws it.</div>
+  </div>
+  <div id="customBox" style="display:none">
+    <h2>Your elements</h2>
+    <div id="customList"></div>
+    <button id="newEl" style="width:100%;margin-top:6px">+ New element</button>
+  </div>
+  <h2>Add atoms</h2>
+  <select id="elSel"></select>
+  <div class="row" style="margin-top:6px">
+    <button id="add1">+1</button>
+    <button id="add10">+10</button>
+    <button id="add50">+50</button>
+  </div>
+  <div class="row" style="margin-top:6px" id="presets">
+    <button id="preWater">Water</button>
+    <button id="preMethane">Methane</button>
+    <button id="preSalt">Salt</button>
+    <button id="preAir">Air</button>
+  </div>
+
+  <h2>Environment</h2>
+  <label>Temperature <span id="tempLbl">300 K</span></label>
+  <input id="temp" type="range" min="0" max="3000" step="10" value="300">
+  <label>Speed <span id="speedLbl">1×</span></label>
+  <input id="speed" type="range" min="0" max="3" step="0.25" value="1">
+  <div class="row" style="margin-top:6px">
+    <button id="pause">Pause</button>
+    <button id="clear">Clear</button>
+  </div>
+
+  <h2>Mouse tool</h2>
+  <div class="row" style="margin-bottom:6px">
+    <button id="toolRot">Turn view</button>
+    <button id="toolDrag">Drag atoms</button>
+  </div>
+  <label><span>Move whole molecule</span><input id="tWhole" type="checkbox" checked></label>
+
+  <h2>View</h2>
+  <div class="row" style="margin-bottom:6px">
+    <button id="zOut">Zoom −</button>
+    <button id="zIn">Zoom +</button>
+    <button id="zReset">Reset view</button>
+  </div>
+  <div id="viewW" style="font-size:12px;color:var(--dim);margin-bottom:6px"></div>
+  <label><span>Electron clouds</span><input id="tDots" type="checkbox" checked></label>
+  <label><span>Bonds</span><input id="tBonds" type="checkbox" checked></label>
+  <label><span>Hydrogen bonding (physics)</span><input id="tHBphys" type="checkbox" checked></label>
+  <label><span>Show hydrogen bonds</span><input id="tHBshow" type="checkbox" checked></label>
+  <label><span>Container wall</span><input id="tWall" type="checkbox" checked></label>
+  <label><span>Show FPS</span><input id="tFps" type="checkbox"></label>
+  <label><span>Structural colour</span><input id="tStruct" type="checkbox" checked></label>
+  <label><span>Structure scale <span id="structLbl">×800</span></span></label>
+  <input id="structScale" type="range" min="100" max="2000" step="50" value="800">
+  <label><span>Nuclei</span><input id="tNuc" type="checkbox" checked></label>
+  <label><span>Gravity <span id="gravLbl">G = 1</span></span></label>
+  <input id="gravity" type="range" min="0" max="10" step="0.5" value="1">
+  <label><span>Glow <span id="glowLbl">0.25</span></span></label>
+  <input id="glow" type="range" min="0.05" max="0.6" step="0.01" value="0.25">
+  <label><span>Cloud size <span id="cloudSizeLbl">60%</span></span></label>
+  <input id="cloudSize" type="range" min="0.3" max="1.2" step="0.05" value="0.6">
+
+  <h2>Readout</h2>
+  <div id="stats"></div>
+  <details style="margin-top:10px"><summary style="cursor:pointer;color:var(--dim)">Why things have these colours (zoomed out)</summary>
+    <div style="margin-top:6px;color:var(--dim);line-height:1.45;font-size:12px">
+      Zoomed out, each clump is coloured by which light its electrons absorb. A photon is absorbed only when its energy
+      matches a jump an electron can make; the light that is left is the colour. Bromine, sulfur and iodine absorb
+      visible light, so they are coloured. Water, salt and methane need ultraviolet photons for their electron jumps,
+      so they are colourless. Carbon absorbs all visible light and is black. Metals reflect nearly everything, so they
+      are silvery, except copper and gold, whose d electrons can absorb blue (and green). Transition-metal compounds
+      are coloured by d electrons moving between orbitals: Fe(III) rust red, Cu(II) blue, permanganate purple, Ni(II)
+      green. An atom's colour changes with its bonds: free sodium is silver, bonded to chlorine it is colourless.
+      The spectra are simplified estimates, not measurements.
+    </div>
+  </details>
+</div>
+<script>
+// ===================== DATA =====================
+// Stable elements H (1) to Pb (82), excluding Tc (43) and Pm (61).
+// Fields: Z | symbol | name | mass (u) | covalent radius (pm) | Pauling electronegativity (0 = none) | valence electrons | colour
+const ELEMENT_ROWS = [
+"1|H|Hydrogen|1.008|31|2.20|1|#f2f2f2",
+"2|He|Helium|4.003|28|0|2|#d9ffff",
+"3|Li|Lithium|6.94|128|0.98|1|#cc80ff",
+"4|Be|Beryllium|9.012|96|1.57|2|#c2ff00",
+"5|B|Boron|10.81|84|2.04|3|#ffb5b5",
+"6|C|Carbon|12.011|76|2.55|4|#5a5a5a",
+"7|N|Nitrogen|14.007|71|3.04|5|#3050f8",
+"8|O|Oxygen|15.999|66|3.44|6|#ff0d0d",
+"9|F|Fluorine|18.998|57|3.98|7|#90e050",
+"10|Ne|Neon|20.180|58|0|8|#b3e3f5",
+"11|Na|Sodium|22.990|166|0.93|1|#ab5cf2",
+"12|Mg|Magnesium|24.305|141|1.31|2|#8aff00",
+"13|Al|Aluminium|26.982|121|1.61|3|#bfa6a6",
+"14|Si|Silicon|28.085|111|1.90|4|#f0c8a0",
+"15|P|Phosphorus|30.974|107|2.19|5|#ff8000",
+"16|S|Sulfur|32.06|105|2.58|6|#ffff30",
+"17|Cl|Chlorine|35.45|102|3.16|7|#1ff01f",
+"18|Ar|Argon|39.948|106|0|8|#80d1e3",
+"19|K|Potassium|39.098|203|0.82|1|#8f40d4",
+"20|Ca|Calcium|40.078|176|1.00|2|#3dff00",
+"21|Sc|Scandium|44.956|170|1.36|3|#e6e6e6",
+"22|Ti|Titanium|47.867|160|1.54|4|#bfc2c7",
+"23|V|Vanadium|50.942|153|1.63|5|#a6a6ab",
+"24|Cr|Chromium|51.996|139|1.66|6|#8a99c7",
+"25|Mn|Manganese|54.938|139|1.55|7|#9c7ac7",
+"26|Fe|Iron|55.845|132|1.83|8|#e06633",
+"27|Co|Cobalt|58.933|126|1.88|9|#f090a0",
+"28|Ni|Nickel|58.693|124|1.91|10|#50d050",
+"29|Cu|Copper|63.546|132|1.90|11|#c88033",
+"30|Zn|Zinc|65.38|122|1.65|12|#7d80b0",
+"31|Ga|Gallium|69.723|122|1.81|3|#c28f8f",
+"32|Ge|Germanium|72.630|120|2.01|4|#668f8f",
+"33|As|Arsenic|74.922|119|2.18|5|#bd80e3",
+"34|Se|Selenium|78.971|120|2.55|6|#ffa100",
+"35|Br|Bromine|79.904|120|2.96|7|#a62929",
+"36|Kr|Krypton|83.798|116|3.00|8|#5cb8d1",
+"37|Rb|Rubidium|85.468|220|0.82|1|#702eb0",
+"38|Sr|Strontium|87.62|195|0.95|2|#00ff00",
+"39|Y|Yttrium|88.906|190|1.22|3|#94ffff",
+"40|Zr|Zirconium|91.224|175|1.33|4|#94e0e0",
+"41|Nb|Niobium|92.906|164|1.6|5|#73c2c9",
+"42|Mo|Molybdenum|95.95|154|2.16|6|#54b5b5",
+"44|Ru|Ruthenium|101.07|146|2.2|8|#248f8f",
+"45|Rh|Rhodium|102.91|142|2.28|9|#0a7d8c",
+"46|Pd|Palladium|106.42|139|2.20|10|#006985",
+"47|Ag|Silver|107.87|145|1.93|11|#c0c0c0",
+"48|Cd|Cadmium|112.41|144|1.69|12|#ffd98f",
+"49|In|Indium|114.82|142|1.78|3|#a67573",
+"50|Sn|Tin|118.71|139|1.96|4|#668080",
+"51|Sb|Antimony|121.76|139|2.05|5|#9e63b5",
+"52|Te|Tellurium|127.60|138|2.1|6|#d47a00",
+"53|I|Iodine|126.90|139|2.66|7|#940094",
+"54|Xe|Xenon|131.29|140|2.6|8|#429eb0",
+"55|Cs|Caesium|132.91|244|0.79|1|#57178f",
+"56|Ba|Barium|137.33|215|0.89|2|#00c900",
+"57|La|Lanthanum|138.91|207|1.10|3|#70d4ff",
+"58|Ce|Cerium|140.12|204|1.12|3|#ffffc7",
+"59|Pr|Praseodymium|140.91|203|1.13|3|#d9ffc7",
+"60|Nd|Neodymium|144.24|201|1.14|3|#c7ffc7",
+"62|Sm|Samarium|150.36|198|1.17|3|#8fffc7",
+"63|Eu|Europium|151.96|198|1.2|3|#61ffc7",
+"64|Gd|Gadolinium|157.25|196|1.2|3|#45ffc7",
+"65|Tb|Terbium|158.93|194|1.1|3|#30ffc7",
+"66|Dy|Dysprosium|162.50|192|1.22|3|#1fffc7",
+"67|Ho|Holmium|164.93|192|1.23|3|#00ff9c",
+"68|Er|Erbium|167.26|189|1.24|3|#00e675",
+"69|Tm|Thulium|168.93|190|1.25|3|#00d452",
+"70|Yb|Ytterbium|173.05|187|1.1|3|#00bf38",
+"71|Lu|Lutetium|174.97|187|1.27|3|#00ab24",
+"72|Hf|Hafnium|178.49|175|1.3|4|#4dc2ff",
+"73|Ta|Tantalum|180.95|170|1.5|5|#4da6ff",
+"74|W|Tungsten|183.84|162|2.36|6|#2194d6",
+"75|Re|Rhenium|186.21|151|1.9|7|#267dab",
+"76|Os|Osmium|190.23|144|2.2|8|#266696",
+"77|Ir|Iridium|192.22|141|2.20|9|#175487",
+"78|Pt|Platinum|195.08|136|2.28|10|#d0d0e0",
+"79|Au|Gold|196.97|136|2.54|11|#ffd123",
+"80|Hg|Mercury|200.59|132|2.00|12|#b8b8d0",
+"81|Tl|Thallium|204.38|145|1.62|3|#a6544d",
+"82|Pb|Lead|207.2|146|2.33|4|#575961"
+];
+
+const ELEMENTS = ELEMENT_ROWS.map(r => {
+  const f = r.split('|');
+  const Z = +f[0];
+  const e = { Z, sym: f[1], name: f[2], mass: +f[3], rc: +f[4], en: +f[5], ve: +f[6], color: f[7] };
+  e.period = Z <= 2 ? 1 : Z <= 10 ? 2 : Z <= 18 ? 3 : Z <= 36 ? 4 : Z <= 54 ? 5 : 6;
+  e.dBlock = (Z >= 21 && Z <= 30) || (Z >= 39 && Z <= 48) || (Z >= 72 && Z <= 80);
+  e.fBlock = Z >= 57 && Z <= 71;
+  e.noble = [2, 10, 18, 36, 54, 86].includes(Z);
+  e.main = !e.dBlock && !e.fBlock;
+  // Bonding capacity: the most bond order an atom can carry, from its valence electrons.
+  if (e.noble) e.cap = 0;
+  else if (Z === 1) e.cap = 1;
+  else if (Z === 54) e.cap = 2;                 // xenon: only with very electronegative partners
+  else if (e.dBlock) e.cap = e.ve <= 8 ? e.ve : 2;
+  else if (e.fBlock) e.cap = 3;
+  else if (e.ve <= 4) e.cap = e.ve;             // metals and B, C, Si: donate or share electrons
+  else e.cap = 8 - e.ve;                        // nonmetals take electrons to fill the octet
+  // Metal flag for ionic character and orbital sketching
+  e.metal = e.dBlock || e.fBlock || [3, 4, 11, 12, 13, 19, 20, 31, 37, 38, 49, 50, 55, 56, 81, 82].includes(Z);
+  return e;
+});
+const BY_SYM = Object.fromEntries(ELEMENTS.map(e => [e.sym, e]));
+const BY_Z = ELEMENTS.reduce((a, e) => (a[e.Z] = e, a), {});
+const ORIG = ELEMENTS.map(e => ({ ...e })), ORIG_COLOR = Object.fromEntries(ORIG.map(e => [e.Z, e.color]));
+
+
+// ===================== CONSTANTS =====================
+// Units: distance in pm, mass in u, energy in "room-temperature kT" (T_SIM = 1 is 300 K).
+const CFG = {
+  G: 1,             // gravitational constant: pulls grow with mass and fall off with distance
+  gSoft: 100,       // gravity softening (pm), one cell
+  spawnR: 380,      // radius of the starting cloud (pm); atoms then float free
+  reach: 1.5,       // bonding contact distance, in multiples of the covalent radii sum
+  dt: 1,            // integration step (ticks)
+  tau: 12,          // thermostat time constant (ticks)
+  cut: 600,         // pair cutoff (pm)
+  kc: 350,          // Coulomb constant (tuned, not SI)
+  soft: 20,         // Coulomb softening (pm)
+  kSpring: 0.8,     // bond stretch stiffness per order
+  kAng: 0.5,        // VSEPR angle stiffness
+  pForm: 0.03,      // chance per tick that two capable atoms in contact bond
+  breakRate: 0.002, // base breakage rate, scaled by exp(-Eb/kT)
+  fMax: 6           // largest force on one pair (keeps close encounters stable)
+};
+// Cap the force magnitude on a pair at distance r (f is force divided by r).
+function clampF(f, r) { const c = CFG.fMax / r; return f > c ? c : f < -c ? -c : f; }
+let CUT2 = CFG.cut * CFG.cut;
+let GSOFT2 = CFG.gSoft * CFG.gSoft;
+let SOFT2 = CFG.soft * CFG.soft;
+// God Mode: extra knobs on top of CFG. With God Mode off they have their neutral values and change nothing.
+const GOD = { on: false, vdwSize: 1, vdwDepth: 1, metalCoh: 1, gdown: 0, drag: 0, wall: 1, thermo: true, capOverride: null, nobleBond: false, metalCovalent: false, noIonic: false };
+const GOD_LIMITS = [['zs', 1, 9999, 'Atomic number'], ['mass', 0.001, 1e7, 'Mass'], ['rc', 1, 5000, 'Radius'], ['en', -50, 500, 'Electronegativity'], ['ve', 0, 500, 'Valence electrons'], ['period', 1, 30, 'Period']];
+
+// ===================== STATE =====================
+let atoms = [], bonds = [], nextId = 1;
+let T_SIM = 1;              // temperature in room units (1 = 300 K)
+let layoutDirty = true;     // orbital layout needs rebuilding
+let chargeDirty = true;     // partial charges need recomputing
+let frameCount = 0;
+
+// ===================== CHEMISTRY HELPERS =====================
+// Van der Waals (Lennard-Jones) parameters, matched to real contact distances and well depths.
+// vdW radius: about 100 + 0.8 * covalent radius (pm), which reproduces C 161 (real 170), O 153 (152), N 157 (155),
+// Na 233 (227), Ar 185 (188); hydrogen is set to 120. Two atoms touch (potential minimum) at the sum of their radii.
+// Well depth, in room-kT units (1 = 2.49 kJ/mol): 0.08 + 0.003 * covalent radius, which gives argon 0.40 (real 0.40),
+// oxygen 0.28 (real about 0.26) and hydrogen 0.17.
+function epsOf(el) { return (0.08 + 0.003 * el.rc) * GOD.vdwDepth; }
+// Hydrogen, or a custom element made like it (tiny, one valence electron): it can sit close to a lone pair.
+function hLike(el) { return el.Z === 1 || (el.custom && el.rc <= 45 && el.ve === 1); }
+function vdwOf(el) { return (hLike(el) ? 120 : 100 + 0.8 * el.rc) * GOD.vdwSize; }
+const LJ_K = 2 / Math.pow(2, 1 / 6);    // sigma = r_vdw * LJ_K  (so the minimum is at 2 * r_vdw for a like pair)
+// A hydrogen made strongly positive by its partner (partial charge 0.15 or more) has no repulsive core of its own;
+// N-H, O-H, F-H and H-Cl qualify, C-H and S-H do not.
+const HB_QH_MIN = 0.15;
+function isDonorH(a) { return hLike(a.el) && a.bonds.length === 1 && a.q >= HB_QH_MIN; }
+// Atoms two bonds apart (such as the two H of water) interact only through the bonds and angle terms.
+function share13(A, C) {
+  for (const b of A.bonds) { const n = b.a === A ? b.b : b.a; if (isBonded(n, C)) return true; }
+  return false;
+}
+function sumOrder(a) { let s = 0; for (const b of a.bonds) s += b.order; return s; }
+function capOf(el) { return GOD.capOverride != null ? GOD.capOverride : el.noble && GOD.nobleBond ? 2 : el.cap; }
+function freeCap(a) { return capOf(a.el) - sumOrder(a); }
+// Lone pairs = unshared valence electrons / 2, only for main-group nonmetal valences (5 to 7).
+function lonePairs(a) {
+  const el = a.el;
+  if (!el.main || el.ve < 5 || el.ve > 7) return 0;
+  return Math.max(0, Math.floor((el.ve - sumOrder(a)) / 2));
+}
+// Electron domains around an atom (bonded partners + lone pairs), which set its geometry (VSEPR).
+function domains(a) { return a.bonds.length + lonePairs(a); }
+// Bond angles come from where the electrons sit. Every electron domain (each bond, each lone pair) is a cloud of negative
+// charge, and clouds repel, so they settle where the total repulsion is least: the arrangement the electrons "prefer".
+// Here each domain is a point on a sphere around the atom, repelling the others as w_i w_j / r^2 (w is the size of the
+// cloud), and the points are moved downhill until the energy stops falling. This replaces a table of ideal angles:
+//  - a lone pair is held by one nucleus only, so its cloud is wider (w = 1.3) and squeezes the bonds (water 104 degrees);
+//  - the more electronegative the partner, the more it draws the bond's electrons away, shrinking that domain, so bonds to
+//    fluorine close up and bonds to hydrogen open (a smaller w);
+//  - a double or triple bond holds more electrons, so its domain is wider (w grows 0.25 per extra order).
+// Results are kept per arrangement, so the search is done once.
+const DOMAIN_CACHE = new Map();
+function domainWeights(a) {
+  const w = [];
+  for (const b of a.bonds) {
+    const o = b.a === a ? b.b : b.a;
+    w.push(Math.max(0.6, Math.min(1.4, 1 + 0.25 * (b.order - 1) - 0.1 * ((o.el.en || 2) - (a.el.en || 2)))));
+  }
+  const lp = lonePairs(a);
+  for (let i = 0; i < lp; i++) w.push(1.3);
+  return w;
+}
+function solveDomains(w) {
+  const n = w.length;
+  // start on a spiral so the search is deterministic and not stuck on a pole
+  let P = w.map((_, i) => { const z = 1 - 2 * (i + 0.5) / n, r = Math.sqrt(1 - z * z), t = i * 2.399963; return [r * Math.cos(t), r * Math.sin(t), z]; });
+  for (let it = 0; it < 400; it++) {
+    const F = P.map(() => [0, 0, 0]);
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      const d = [P[i][0] - P[j][0], P[i][1] - P[j][1], P[i][2] - P[j][2]];
+      const r2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2] + 1e-9, r = Math.sqrt(r2);
+      const f = 2 * w[i] * w[j] / (r2 * r2 * r * 0 + r2 * r);          // |dV/dr| = 2 w w / r^3, divided by r for the vector
+      for (let k = 0; k < 3; k++) { F[i][k] += f * d[k]; F[j][k] -= f * d[k]; }
+    }
+    P = P.map((p, i) => { const q = [p[0] + 0.04 * F[i][0], p[1] + 0.04 * F[i][1], p[2] + 0.04 * F[i][2]]; const l = Math.hypot(...q) || 1; return [q[0] / l, q[1] / l, q[2] / l]; });
+  }
+  const C = [];                                  // cos of the angle between each pair of domains
+  for (let i = 0; i < n; i++) { C.push([]); for (let j = 0; j < n; j++) C[i].push(P[i][0] * P[j][0] + P[i][1] * P[j][1] + P[i][2] * P[j][2]); }
+  return C;
+}
+function domainCos(a) {                           // matrix of cosines between this atom's bonds (first bonds.length domains)
+  const w = domainWeights(a);
+  const key = w.length + ':' + w.map(x => x.toFixed(1)).join(',');
+  let C = DOMAIN_CACHE.get(key);
+  if (!C) { C = solveDomains(w.map(x => +x.toFixed(1))); DOMAIN_CACHE.set(key, C); }
+  return C;
+}
+function idealAngle(a) {                          // mean bond angle, for the readout
+  const C = domainCos(a), n = a.bonds.length;
+  let sum = 0, cnt = 0;
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { sum += Math.acos(Math.max(-1, Math.min(1, C[i][j]))); cnt++; }
+  return cnt ? sum / cnt : Math.PI;
+}
+function isBonded(a, b) {
+  for (const x of a.bonds) if (x.a === b || x.b === b) return true;
+  return false;
+}
+// Ionic bonding: a metal gives electrons to a nonmetal and the two become ions held by electrostatic attraction.
+// Alkali and alkaline-earth metals (Li, Na, K, Rb, Cs, Be, Mg, Ca, Sr, Ba) can only bond this way. Other metals do it
+// when the electronegativity gap is large (1.6 or more), as with Al and O.
+const IONIC_ONLY = new Set([3, 4, 11, 12, 19, 20, 37, 38, 55, 56]);
+function ionicOnly(el) { if (GOD.noIonic) return false; return el.def ? !!el.ionicOnly : IONIC_ONLY.has(el.Z); }
+function isIonicPair(a, b) {
+  if (GOD.noIonic) return false;
+  const lo = a.el.en <= b.el.en ? a : b, hi = lo === a ? b : a;
+  if (!lo.el.metal || hi.el.metal || hi.el.noble) return false;
+  return hi.el.en - lo.el.en >= (ionicOnly(lo.el) ? 1.0 : 1.6);
+}
+// Can these two atoms share electrons right now?
+function canBond(a, b) {
+  if (a === b) return false;
+  if ((a.el.noble || b.el.noble) && !GOD.nobleBond) return false;
+  if (ionicOnly(a.el) || ionicOnly(b.el)) return freeCap(a) > 0 && freeCap(b) > 0 && isIonicPair(a, b);
+  // Metals hold together mainly by delocalised (metallic) cohesion, see the pair loop. A lone metal atom can still pair up
+  // with another into a dimer (as Na2 or Cu2 do in a vapour), which keeps single-bond chemistry between metals; once an
+  // atom has a partner the rest of the metal joins the cohesive lattice instead of piling on covalent bonds.
+  if (!GOD.metalCovalent && a.el.metal && b.el.metal && (a.bonds.length > 0 || b.bonds.length > 0)) return false;
+  if (freeCap(a) <= 0 || freeCap(b) <= 0) return false;
+  // Xenon only forms bonds with strongly electronegative partners (F, O).
+  if (a.el.Z === 54 && b.el.en < 3.4) return false;
+  if (b.el.Z === 54 && a.el.en < 3.4) return false;
+  return true;
+}
+// Real covalent bonds are 100 to 500 kJ/mol (40 to 200 room-kT), so none would ever break within the few picoseconds
+// that can be shown; BOND_SCALE keeps them 8x stronger than the old tuning (O-H about 18 kT, 44 kJ/mol): firm at room
+// temperature, breaking only when hot (about 1000 K and up), and still breakable in a visible time.
+let BOND_SCALE = 8;
+// Bond energy in room-kT units. Stronger for higher order, bigger electronegativity gap, shorter bonds.
+function bondEnergy(a, b, order) {
+  const dEN = Math.abs(a.el.en - b.el.en);
+  return BOND_SCALE * order * 1.2 * (1 + 0.3 * Math.min(dEN, 2)) * (130 / (a.rc + b.rc));
+}
+function makeBond(a, b) {
+  const order = Math.min(freeCap(a), freeCap(b), 3);
+  if (isIonicPair(a, b)) {
+    const bond = { a, b, order, ionic: true, Eb: bondEnergy(a, b, order), r0: 1.05 * (a.rc + b.rc) };
+    bonds.push(bond); a.bonds.push(bond); b.bonds.push(bond);
+    layoutDirty = true; chargeDirty = true;
+    return bond;
+  }
+  const f = order === 1 ? 1 : order === 2 ? 0.87 : 0.78;
+  const bond = { a, b, order, Eb: bondEnergy(a, b, order), r0: (a.rc + b.rc) * f };
+  bonds.push(bond); a.bonds.push(bond); b.bonds.push(bond);
+  layoutDirty = true; chargeDirty = true;
+  return bond;
+}
+function breakBond(bond) {
+  bonds.splice(bonds.indexOf(bond), 1);
+  bond.a.bonds.splice(bond.a.bonds.indexOf(bond), 1);
+  bond.b.bonds.splice(bond.b.bonds.indexOf(bond), 1);
+  layoutDirty = true; chargeDirty = true;
+}
+// Partial charges: the more electronegative atom pulls the shared electrons (electronegativity gap).
+// Gap of ~1.7 or more is treated as ionic.
+function computeCharges() {
+  for (const a of atoms) { a.q = 0; a.ion = 0; }
+  for (const b of bonds) {
+    if (b.ionic) {                         // electrons move fully to the more electronegative atom
+      const cat = b.a.el.en <= b.b.el.en ? b.a : b.b, an = cat === b.a ? b.b : b.a;
+      cat.ion += b.order; an.ion -= b.order;
+      cat.q += 0.7 * b.order; an.q -= 0.7 * b.order;      // so ions attract through the Coulomb term
+      continue;
+    }
+    const d = b.b.el.en - b.a.el.en;
+    const delta = Math.min(0.95, 0.27 * Math.abs(d)) * b.order;
+    const sgn = d > 0 ? 1 : -1;            // +1: b is more electronegative
+    b.b.q -= sgn * delta; b.a.q += sgn * delta;
+  }
+  chargeDirty = false;
+}
+
+// ===================== ATOMS =====================
+function gauss() {
+  let u = 0, v = 0;
+  while (u === 0) u = Math.random();
+  v = Math.random();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+function addAtom(el, x, y, z, thermal) {
+  const s = thermal ? Math.sqrt(T_SIM / el.mass) : 0;
+  const a = {
+    id: nextId++, el, m: el.mass, rc: el.rc, eps: epsOf(el), sg: vdwOf(el) * LJ_K / 2, ion: 0,
+    x, y, z,
+    vx: s * gauss(), vy: s * gauss(), vz: s * gauss(),
+    fx: 0, fy: 0, fz: 0,
+    bonds: [], q: 0, orb: null
+  };
+  atoms.push(a);
+  layoutDirty = true; chargeDirty = true;
+  return a;
+}
+// Random spot in the box that isn't on top of another atom.
+function openSpot(minGap) {
+  for (let t = 0; t < 40; t++) {
+    const x = (Math.random() * 2 - 1) * CFG.spawnR;
+    const y = (Math.random() * 2 - 1) * CFG.spawnR;
+    const z = (Math.random() * 2 - 1) * CFG.spawnR;
+    let ok = true;
+    for (const a of atoms) {
+      const dx = a.x - x, dy = a.y - y, dz = a.z - z;
+      if (dx * dx + dy * dy + dz * dz < minGap * minGap) { ok = false; break; }
+    }
+    if (ok) return [x, y, z];
+  }
+  return [(Math.random() * 2 - 1) * CFG.spawnR, (Math.random() * 2 - 1) * CFG.spawnR, (Math.random() * 2 - 1) * CFG.spawnR];
+}
+function spawn(el, n) {
+  for (let k = 0; k < n; k++) {
+    const p = openSpot(70);
+    addAtom(el, p[0], p[1], p[2], true);
+  }
+}
+function clearAll() {
+  hbonds.length = 0;
+  endGrab();
+  atoms = []; bonds = []; layoutDirty = true; chargeDirty = true;
+}
+
+// ===================== COLOUR FROM ELECTRONS =====================
+// What colour a substance has is set by which wavelengths its electrons absorb. A photon is absorbed when its
+// energy matches a jump an electron can make; the light that is left is the colour you see. Three kinds of jump
+// matter here, and each atom contributes an absorbance spectrum A(lambda):
+//   1. An absorption edge (the band gap): everything with more energy than the gap is absorbed. A gap in the
+//      ultraviolet leaves a substance colourless (water, salt, methane); a gap in the blue gives yellow (sulfur),
+//      in the green orange, in the red-orange a red-brown (bromine); a gap below the visible gives black (carbon).
+//   2. A d-d or charge-transfer band: in transition-metal compounds an electron moves between d orbitals, or from
+//      the ligand to the metal, at a visible energy. Fe(III) absorbs blue-green and looks rust; Cu(II) absorbs red
+//      and looks blue; permanganate absorbs green and looks purple.
+//   3. Metals: free electrons reflect nearly all visible light, so metals are silvery. Copper and gold are
+//      coloured because electrons can jump from the d band to the free band just inside the visible, which
+//      removes blue (copper) or blue and green (gold).
+// A cell's colour comes from the average absorbance of its atoms: reflectance R = R0 * exp(-3 A), integrated
+// against the CIE colour-matching functions to get a screen colour. Which entry an atom uses depends on its
+// bonding: a free atom or an element on its own shows its elemental colour; once it is bonded to a different
+// element it takes the compound's colour, and for light nonmetals that is colourless.
+const NL = 36, LAM0 = 380, LAMSTEP = 10;
+const sig = x => 1 / (1 + Math.exp(-x));
+function specOf(d) {                       // absorbance spectrum of a descriptor
+  const A = new Float32Array(NL);
+  for (let i = 0; i < NL; i++) {
+    const l = LAM0 + i * LAMSTEP;
+    let a = 0;
+    if (d.edge) a += d.edge[2] * sig((d.edge[0] - l) / d.edge[1]);
+    if (d.bands) for (const b of d.bands) a += b[2] * Math.exp(-0.5 * ((l - b[0]) / b[1]) ** 2);
+    A[i] = a;
+  }
+  return { A, R0: d.R0 || 0.9 };
+}
+// descriptor: edge [edge wavelength nm, softness nm, strength], bands [[centre nm, width nm, strength]], R0 base reflectance
+const OPT_ELEM = {
+  O: { bands: [[630, 40, 0.12]] },                    // liquid oxygen is pale blue
+  F: { edge: [430, 30, 0.5] }, Cl: { edge: [455, 30, 0.8] }, Br: { edge: [600, 40, 1.6] },
+  I: { bands: [[540, 45, 2.0]] },                      // iodine vapour: absorbs green-yellow, looks violet
+  S: { edge: [470, 25, 1.5] }, Se: { edge: [620, 30, 1.5] }, P: { edge: [420, 30, 0.6] },
+  B: { edge: [1000, 150, 2.0] }, C: { edge: [1500, 200, 2.5] },    // graphite and boron absorb everywhere: black
+  Si: { edge: [1100, 100, 0.3], R0: 0.45 }, Ge: { R0: 0.5 }, As: { R0: 0.5 }, Sb: { R0: 0.7 }, Te: { R0: 0.6 },
+  // metals: reflectance and, for copper, gold, caesium and bismuth, a d-band or interband edge in the visible
+  Cu: { R0: 0.8, edge: [575, 22, 0.9] }, Au: { R0: 0.85, edge: [505, 20, 0.9] }, Cs: { R0: 0.85, edge: [560, 40, 0.5] },
+  Bi: { R0: 0.65, edge: [560, 30, 0.3] },
+  Ag: { R0: 0.97 }, Al: { R0: 0.9 }, Fe: { R0: 0.55 }, Ni: { R0: 0.65 }, Cr: { R0: 0.65 }, Ti: { R0: 0.55 }, Zn: { R0: 0.8 },
+  Pb: { R0: 0.5 }, Hg: { R0: 0.75 }, Na: { R0: 0.95 }, K: { R0: 0.95 }, Li: { R0: 0.9 }, Ca: { R0: 0.85 }, Mg: { R0: 0.88 },
+  Be: { R0: 0.6 }, Co: { R0: 0.65 }, Mn: { R0: 0.55 }, V: { R0: 0.55 }, W: { R0: 0.55 }, Mo: { R0: 0.6 }, Pt: { R0: 0.7 },
+  Sn: { R0: 0.8 }, Cd: { R0: 0.8 }, Tl: { R0: 0.55 }, Ga: { R0: 0.8 }, In: { R0: 0.85 }
+};
+const OPT_COMP = {                                       // the metal inside a compound
+  Fe: { edge: [580, 35, 1.6] },                          // Fe(III) oxide: absorbs blue-green, rust red
+  Cu: { bands: [[790, 110, 1.3]] },                      // Cu(II): absorbs red-orange, blue-green
+  Mn: { bands: [[545, 38, 2.2]] },                       // permanganate: absorbs green, purple
+  Cr: { bands: [[585, 38, 1.4], [415, 32, 1.4]] },       // Cr(III): green
+  Co: { bands: [[515, 45, 0.9]] },                       // Co(II): pink
+  Ni: { bands: [[720, 80, 0.9], [400, 50, 0.9]] },       // Ni(II): green
+  V: { edge: [500, 30, 1.0] }, Ag: { edge: [400, 20, 0.4] }, Au: { edge: [500, 30, 1.0] }, Hg: { edge: [590, 30, 1.5] },
+  Pb: { edge: [470, 30, 0.9] }, Bi: { edge: [460, 30, 1.0] }, Cd: { edge: [500, 30, 1.2] }, Tl: { edge: [430, 30, 0.5] },
+  W: { edge: [470, 30, 0.7] }, Mo: { edge: [400, 30, 0.5] }, Pt: { edge: [450, 30, 0.7] }, Pd: { edge: [520, 40, 1.0] }
+};
+const SPEC_CACHE = new Map();
+function cached(key, d) {
+  let v = SPEC_CACHE.get(key);
+  if (!v) { v = specOf(d); SPEC_CACHE.set(key, v); }
+  return v;
+}
+// The spectrum an atom contributes, from its element and what it is bonded to.
+// Optics of an invented element, from the same physics as the real ones:
+//  - a nonmetal's absorption edge is its band gap, which shrinks as the valence shell sits further out (period) and as
+//    electrons are held less tightly (lower electronegativity): period 2 gaps are in the ultraviolet (colourless),
+//    period 3 about 3 eV (yellow), period 4 about 2.2 eV (orange-red), period 5 about 1.7 eV (dark red to black).
+//    Bonded to another element the gap widens by about 2.5 eV, so most compounds are colourless.
+//  - a d-block metal's compounds absorb where ligand-field splitting puts the d-d jump (set here by its d count and
+//    period); free metal is a grey reflector, main-group metals are silvery and their compounds colourless.
+function customOptics(el, alone) {
+  if (el.noble) return { R0: 0 };
+  if (el.metal) {
+    if (alone) return { R0: el.dBlock || el.fBlock ? 0.6 : 0.82 };
+    if (el.dBlock || el.fBlock) {
+      const d = Math.max(1, el.ve - 2), lam = 420 + ((d * 61 + el.period * 37) % 260);
+      return { bands: [[lam, 45, 1.5]] };
+    }
+    return {};
+  }
+  let E = 9.2 / (1 + 0.62 * (el.period - 1)) * Math.pow(Math.max(el.en, 1) / 2.6, 0.35) * (el.ve >= 6 ? 0.8 : el.ve <= 3 ? 1.05 : 1);
+  if (!alone) E += 2.5;
+  if (E >= 3.4) return {};
+  const lam = 1240 / E;
+  return { edge: [lam, 28, 1.6] };
+}
+function atomSpectrum(a) {
+  if (a.el.custom || a.el.def) {           // a made-up (or edited) element: its colour comes from the electron structure you gave it
+    const el = a.el, partners = a.bonds.map(b => (b.a === a ? b.b : b.a).el);
+    const alone = partners.length === 0 || partners.every(p => p === el);
+    return cached((alone ? 'xe' : 'xc') + el.Z, customOptics(el, alone));
+  }
+  const el = a.el, partners = a.bonds.map(b => (b.a === a ? b.b : b.a).el);
+  const alone = partners.length === 0 || partners.every(p => p.sym === el.sym);
+  if (el.metal) {
+    if (alone || partners.every(p => p.metal)) return cached('e' + el.sym, OPT_ELEM[el.sym] || { R0: 0.7 });
+    return cached('c' + el.sym, OPT_COMP[el.sym] || {});
+  }
+  if (alone) return cached('e' + el.sym, OPT_ELEM[el.sym] || {});
+  if (el.sym === 'O' && partners.some(p => p.Z === 1))       // O-H groups: a weak red absorption (a vibrational overtone,
+    return cached('cOH', { bands: [[650, 45, 0.10]] });       // not an electron jump), which is why water is pale blue
+  return cached('c' + el.sym, {});
+}
+// Colour-matching functions (Wyman et al. analytic fit of CIE 1931) and the XYZ to linear sRGB matrix.
+const CMF_W = (() => {
+  const g = (l, mu, s1, s2) => { const t = (l - mu) / (l < mu ? s1 : s2); return Math.exp(-0.5 * t * t); };
+  const w = [];
+  for (let i = 0; i < NL; i++) {
+    const l = LAM0 + i * LAMSTEP;
+    const X = 1.056 * g(l, 599.8, 37.9, 31.0) + 0.362 * g(l, 442.0, 16.0, 26.7) - 0.065 * g(l, 501.1, 20.4, 26.2);
+    const Y = 0.821 * g(l, 568.8, 46.9, 40.5) + 0.286 * g(l, 530.9, 16.3, 31.1);
+    const Z = 1.217 * g(l, 437.0, 11.8, 36.0) + 0.681 * g(l, 459.0, 26.0, 13.8);
+    w.push([3.2406 * X - 1.5372 * Y - 0.4986 * Z, -0.9689 * X + 1.8758 * Y + 0.0415 * Z, 0.0557 * X - 0.2040 * Y + 1.0570 * Z]);
+  }
+  const white = [0, 0, 0];
+  for (const v of w) for (let k = 0; k < 3; k++) white[k] += v[k];
+  return w.map(v => [v[0] / white[0], v[1] / white[1], v[2] / white[2]]);   // a flat R = 1 gives pure white
+})();
+// A cell's colour from its summed absorbance, atom count and summed base reflectance.
+// Structural colour. A bird's blue or green feather has no blue or green pigment: its keratin is arranged in a regular
+// pattern whose spacing d is about half a wavelength of visible light, so waves reflected from successive layers reinforce
+// each other at one colour (Bragg condition: lambda = 2 n d cos(theta)) and cancel at the rest. Tilt the feather and the
+// colour shifts toward blue. Here, atoms that sit in a regular arrangement (six or more neighbours at nearly the same
+// distance) count as ordered. Real atomic lattices have d of about 0.25 nm and reflect X-rays, not visible light, so the
+// spacing is magnified by "Structure scale" to stand in for a nanostructure made of many atoms (default x800: 0.25 nm
+// becomes 200 nm, as in a feather). The more of a cell that is ordered, the stronger the effect.
+const STRUCT = { on: true, scale: 800, n: 1.4, view: [0, 0, 1] };
+function atomOrder() {                 // per-atom: ordered or not, spacing, lattice axis (recomputed every few frames)
+  if (frameCount - (atomOrder.at || -99) < 12 && atomOrder.n === atoms.length) return;
+  atomOrder.at = frameCount; atomOrder.n = atoms.length;
+  const N = atoms.length, cap2 = 600 * 600;
+  for (const a of atoms) { a.ord = 0; a.nnd = 0; a.ax = null; }
+  for (const a of atoms) {
+    let best = 1e18, bj = null;
+    const near = [];
+    for (const c of atoms) {
+      if (c === a) continue;
+      const dx = c.x - a.x, dy = c.y - a.y, dz = c.z - a.z, d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 > cap2) continue;
+      near.push([d2, c]);
+      if (d2 < best) { best = d2; bj = c; }
+    }
+    if (!bj) continue;
+    const lim = best * 1.5625;           // within 1.25 x the nearest distance
+    let cnt = 0;
+    const dirs = [];
+    for (const [d2, c] of near) if (d2 < lim) { cnt++; if (dirs.length < 12) { const l = Math.sqrt(d2) || 1; dirs.push([(c.x - a.x) / l, (c.y - a.y) / l, (c.z - a.z) / l]); } }
+    if (cnt >= 6) { a.ord = 1; a.nnd = Math.sqrt(best); a.ax = dirs; }
+  }
+}
+function cellColour(c) {
+  const rgb = [0, 0, 0], r0 = c.r0 / c.n;
+  const fo = STRUCT.on && c.fo ? c.fo / c.n : 0;
+  let lamB = 0;
+  if (fo > 0) {
+    const ax = c.ax, v = STRUCT.view;
+    // the lattice plane that best faces the viewer sets the angle (a crystal offers many plane families)
+    let cs = 0.35;
+    for (const d of ax) cs = Math.max(cs, Math.abs(d[0] * v[0] + d[1] * v[1] + d[2] * v[2]));
+    lamB = 2 * STRUCT.n * (c.dsum / c.fo) * 1e-3 * STRUCT.scale * cs;       // pm -> nm, times magnification
+  }
+  for (let i = 0; i < NL; i++) {
+    let R = r0 * Math.exp(-3 * c.spec[i] / c.n);
+    if (fo > 0) {
+      const l = LAM0 + i * LAMSTEP, g = Math.exp(-0.5 * ((l - lamB) / 28) ** 2), gw = Math.exp(-0.5 * ((l - lamB) / 45) ** 2);
+      R = R * (1 - 0.7 * fo * gw) + 0.85 * fo * g;
+    }
+    const w = CMF_W[i];
+    rgb[0] += R * w[0]; rgb[1] += R * w[1]; rgb[2] += R * w[2];
+  }
+  return rgb.map(v => Math.pow(Math.max(0.03, Math.min(1, v)), 1 / 2.2));
+}
+
+
+// ===================== BODIES =====================
+// Atoms are grouped into coarse cells. A cell with enough atoms is a body: it pulls every atom in
+// proportion to its mass. Single atoms do not pull on each other, so gravity only matters for
+// groups large enough to be seen when zoomed out.
+const CELL = 100;          // cell size (pm)
+const NMIN = 8;            // atoms in a cell before it counts as a body
+let CELLS = [], SRC = [];
+function buildCells() {
+  const map = new Map();
+  for (const a of atoms) {
+    const key = Math.floor(a.x / CELL) + ',' + Math.floor(a.y / CELL) + ',' + Math.floor(a.z / CELL);
+    let c = map.get(key);
+    if (!c) { c = { n: 0, m: 0, x: 0, y: 0, z: 0, rc: 0, r: 0, g: 0, b: 0, met: 0 }; map.set(key, c); }
+    const rgb = hexRGB(a.el.color).map(v => v * 255);
+    c.n++; c.m += a.m;
+    c.x += a.x * a.m; c.y += a.y * a.m; c.z += a.z * a.m;
+    c.rc += a.rc; c.r += rgb[0]; c.g += rgb[1]; c.b += rgb[2]; c.met += a.el.metal ? 1 : 0;
+    a.cell = c;
+  }
+  CELLS = [...map.values()];
+  for (const c of CELLS) { c.x /= c.m; c.y /= c.m; c.z /= c.m; }
+  SRC = CELLS.filter(c => c.n >= NMIN);
+  return CELLS;
+}
+// Each atom is pulled by every body except the one it is in: G m_atom M_body / r^2.
+function applyBodyGravity() {
+  if (CFG.G <= 0 || SRC.length === 0) return;
+  for (const a of atoms) {
+    for (const s of SRC) {
+      if (s === a.cell) continue;
+      const dx = s.x - a.x, dy = s.y - a.y, dz = s.z - a.z;
+      const r2 = dx * dx + dy * dy + dz * dz + GSOFT2;
+      const f = CFG.G * a.m * s.m / (r2 * Math.sqrt(r2));
+      a.fx += f * dx; a.fy += f * dy; a.fz += f * dz;
+    }
+  }
+}
+
+// ===================== PHYSICS STEP =====================
+function physicsStep() {
+  const N = atoms.length;
+  const dt = CFG.dt;
+  for (const a of atoms) { a.fx = 0; a.fy = 0; a.fz = 0; }
+  buildCells();
+
+  // Pair forces: Lennard-Jones (van der Waals + Pauli repulsion) and Coulomb.
+  // Pairs that are close enough and both able to bond may form a bond.
+  for (let i = 0; i < N; i++) {
+    const A = atoms[i];
+    for (let j = i + 1; j < N; j++) {
+      const C = atoms[j];
+      let dx = A.x - C.x, dy = A.y - C.y, dz = A.z - C.z;
+      let r2 = dx * dx + dy * dy + dz * dz;
+      if (r2 < 1) {                       // coincident atoms (e.g. both pushed into a wall corner): nudge apart
+        dx = Math.random() - 0.5; dy = Math.random() - 0.5; dz = Math.random() - 0.5;
+        r2 = dx * dx + dy * dy + dz * dz;
+        if (r2 < 1e-9) r2 = 1e-9;
+      }
+      if (r2 > CUT2) continue;
+
+      const reach = CFG.reach * (A.rc + C.rc);
+      const bonded = isBonded(A, C);
+      if (!bonded && r2 < reach * reach && canBond(A, C) && Math.random() < CFG.pForm) {
+        makeBond(A, C);
+        continue;
+      }
+      if (bonded) continue;               // bonded pairs are handled by the bond spring
+
+      if (r2 < 90000 && share13(A, C)) continue;
+      // Hydrogen on N, O or F carries no repulsive core of its own (as in water models); the hydrogen bond handles it.
+      const noLJ = isDonorH(A) || isDonorH(C);
+      // Two atoms that can still bond to each other (unsaturated, like radicals) meet with no van der Waals wall,
+      // so they can get within bonding range; once they are saturated they keep to the real contact distance.
+      let sig = A.sg + C.sg;
+      let eps = Math.sqrt(A.eps * C.eps);
+      if (A.el.metal && C.el.metal && !GOD.metalCovalent) {
+        // Metallic bonding: the shared sea of electrons gives every atom the same attraction to all its neighbours, which
+        // packs atoms into close-packed lattices. Cohesion is about 2 kT for s-block metals (Na melts at 371 K) and
+        // about 7 kT for d and f metals (Fe melts at 1811 K); atoms touch at the sum of their metallic radii.
+        const hard = (A.el.dBlock || A.el.fBlock) && (C.el.dBlock || C.el.fBlock);
+        eps = hard ? 7 : (A.el.dBlock || A.el.fBlock || C.el.dBlock || C.el.fBlock) ? 4.5 : 2.2;
+        sig = 0.98 * (A.rc + C.rc) / 1.1225 * 1.0;
+        eps *= GOD.metalCoh;
+      } else if (A.ion * C.ion !== 0 && !isBonded(A, C)) {
+        // Two ions in a salt touch at the sum of their ionic radii (Na+ Cl- is 282 pm); Coulomb does the rest, so
+        // ions pile into an alternating lattice instead of staying as pairs.
+        sig = 0.98 * (A.rc + C.rc);
+        eps = Math.max(eps, 0.5);
+      } else if (r2 < 2.25 * sig * sig && canBond(A, C)) sig = 0.9 * (A.rc + C.rc);
+      const inv2 = 1 / r2;
+      const s2 = sig * sig * inv2, s6 = s2 * s2 * s2, s12 = s6 * s6;
+      let f = noLJ ? 0 : 24 * eps * (2 * s12 - s6) * inv2;
+      if (A.q !== 0 && C.q !== 0) {
+        const rs2 = r2 + SOFT2;
+        f += CFG.kc * A.q * C.q / (rs2 * Math.sqrt(rs2));
+      }
+      f = clampF(f, Math.sqrt(r2));
+      A.fx += f * dx; A.fy += f * dy; A.fz += f * dz;
+      C.fx -= f * dx; C.fy -= f * dy; C.fz -= f * dz;
+    }
+  }
+
+  applyBodyGravity();
+  hydrogenBonds();
+
+  // Bond springs: each bond wants its covalent length (shorter for double and triple bonds).
+  for (const b of bonds) {
+    const dx = b.a.x - b.b.x, dy = b.a.y - b.b.y, dz = b.a.z - b.b.z;
+    const r = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-9;
+    let f = -CFG.kSpring * b.order * (r - b.r0) / r;
+    f = clampF(f, r);
+    b.a.fx += f * dx; b.a.fy += f * dy; b.a.fz += f * dz;
+    b.b.fx -= f * dx; b.b.fy -= f * dy; b.b.fz -= f * dz;
+  }
+
+  // VSEPR: neighbours of one atom push apart until their angle matches the ideal geometry.
+  for (const a of atoms) {
+    const nb = a.bonds;
+    if (nb.length < 2) continue;
+    const DC = domainCos(a);
+    for (let p = 0; p < nb.length; p++) {
+      const jb = nb[p], j = jb.a === a ? jb.b : jb.a;
+      for (let q = p + 1; q < nb.length; q++) {
+        const kb = nb[q], k = kb.a === a ? kb.b : kb.a;
+        const Lj = jb.r0, Lk = kb.r0;
+        const cosT = DC[p][q];
+        const D = Math.sqrt(Math.max(0, Lj * Lj + Lk * Lk - 2 * Lj * Lk * cosT));
+        const dx = j.x - k.x, dy = j.y - k.y, dz = j.z - k.z;
+        const r = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-9;
+        let f = -CFG.kAng * (r - D) / r;
+        f = clampF(f, r);
+        j.fx += f * dx; j.fy += f * dy; j.fz += f * dz;
+        k.fx -= f * dx; k.fy -= f * dy; k.fz -= f * dz;
+      }
+    }
+  }
+
+  // Integrate and keep atoms in the box.
+  let kin = 0, nMob = 0;
+  applyGrab();
+  applyRemoteGrabs();
+  const wallR2 = ((700 + 100 * Math.cbrt(N)) * GOD.wall) ** 2;
+  for (const a of atoms) {
+    if (a.held || a.frozen) { if (a.frozen) { a.vx = a.vy = a.vz = 0; } continue; }
+    a.vx += a.fx / a.m * dt; a.vy += a.fy / a.m * dt; a.vz += a.fz / a.m * dt;
+    if (GOD.gdown) a.vy -= GOD.gdown * 0.002 * dt;
+    if (GOD.drag) { const dd = 1 - GOD.drag; a.vx *= dd; a.vy *= dd; a.vz *= dd; }
+    a.x += a.vx * dt; a.y += a.vy * dt; a.z += a.vz * dt;
+    if (WALL.on) {                      // elastic spherical container, so a gas cannot drift away for ever
+      const r2 = a.x * a.x + a.y * a.y + a.z * a.z;
+      if (r2 > wallR2) {
+        const r = Math.sqrt(r2), nx = a.x / r, ny = a.y / r, nz = a.z / r, vn = a.vx * nx + a.vy * ny + a.vz * nz;
+        if (vn > 0) { a.vx -= 2 * vn * nx; a.vy -= 2 * vn * ny; a.vz -= 2 * vn * nz; }
+        const k = Math.sqrt(wallR2) / r; a.x *= k; a.y *= k; a.z *= k;
+      }
+    }
+    kin += a.m * (a.vx * a.vx + a.vy * a.vy + a.vz * a.vz); nMob++;
+  }
+
+  // Berendsen thermostat to the chosen temperature.
+  if (GOD.thermo && nMob > 0 && kin > 1e-12) {
+    const Tm = kin / (3 * nMob);
+    const lam = Math.sqrt(Math.max(0, 1 + dt / CFG.tau * (T_SIM / Tm - 1)));
+    for (const a of atoms) { if (a.held || a.frozen) continue; a.vx *= lam; a.vy *= lam; a.vz *= lam; }
+  }
+
+  // Bond breaking: thermal activation, exp(-Eb/kT). Hot bonds snap; cold ones persist.
+  const kT = Math.max(T_SIM, 0.02);
+  for (const b of bonds.slice()) {
+    if (Math.random() < CFG.breakRate * Math.exp(-b.Eb / kT)) breakBond(b);
+  }
+
+  if (chargeDirty) computeCharges();
+  frameCount++;
+}
+
+
+// ===================== HYDROGEN BONDS =====================
+// Hydrogen bonding is electrostatic. A hydrogen bonded to a more electronegative atom (the donor D) carries a positive
+// partial charge; an atom with a lone pair and a negative partial charge (the acceptor X: N, O and F in practice, any
+// anion too) attracts it. Nothing is listed by element: the electronegativity gap sets the charges and the charges set
+// the strength, so HF and water bind strongly, NH3 less, HCl weakly and a C-H not at all. The energy of one bond is
+//     V = coop * U(r) * gD(c) * gA(phi)
+//   U(r)   a 12-10 well of depth eps (proportional to the product of the two partial charges), minimum at
+//          190 pm (about the O-H...O distance in water);
+//   gD     c^4, where c = cos of the D-H...X straightness (the bond prefers a straight line, as in real structures);
+//   gA     how well the hydrogen sits on a lone pair of X. Lone pairs point away from X's covalent neighbours:
+//          one neighbour (carbonyl-like): lone pairs about 60 degrees off the axis away from it;
+//          two (water, ether): about 53 degrees off the bisector, on either side of the molecular plane;
+//          three (ammonia-like): along the axis. An atom with no neighbours, or an anion, is isotropic.
+//   coop   cooperativity: a donor that is itself accepting, or an acceptor that is itself donating, binds about 25%
+//          more strongly per such role (as in chains and rings of water), taken from the previous step.
+// Forces come from the exact gradient for U*gD and a numerical gradient for gA, so the energy stays conserved.
+const HB_QREF = 0.335 * 0.67;           // water: H +0.335, O -0.67
+const HB = { r0: 190, cut: 340, eps: 6.0, on: true, coop: 0.25 };
+const HB_IDEAL = [1, 0.5, 0.6, 1.0], HB_SIG = [1, 0.35, 0.4, 0.3];
+const hbonds = [];
+const WALL = { on: true };
+let hbRole = new Map();                 // atom -> { acc, don } counts from the previous step
+function nbrsOf(a) { return a.bonds.map(b => (b.a === a ? b.b : b.a)); }
+// Acceptor-side factor in [0, 1] for hydrogen H approaching X, whose covalent neighbours are nb.
+function lonePairGain(X, H, nb) {
+  const n = nb.length;
+  if (n === 0 || X.ion < 0) return 1;
+  let sx = 0, sy = 0, sz = 0;
+  for (const N of nb) {
+    const dx = N.x - X.x, dy = N.y - X.y, dz = N.z - X.z, l = Math.hypot(dx, dy, dz) + 1e-9;
+    sx += dx / l; sy += dy / l; sz += dz / l;
+  }
+  const sl = Math.hypot(sx, sy, sz);
+  if (sl < 1e-6) return 1;
+  const hx = H.x - X.x, hy = H.y - X.y, hz = H.z - X.z, hl = Math.hypot(hx, hy, hz) + 1e-9;
+  const cp = -(sx * hx + sy * hy + sz * hz) / (sl * hl);     // cos of the angle from the lone-pair axis
+  const k = Math.min(n, 3), dc = cp - HB_IDEAL[k];
+  return Math.exp(-dc * dc / (2 * HB_SIG[k] * HB_SIG[k]));
+}
+function hydrogenBonds() {
+  hbonds.length = 0;
+  if (!HB.on) { hbRole = new Map(); return; }
+  const don = [], acc = [];
+  for (const a of atoms) {
+    if (isDonorH(a)) {                       // hydrogen with a positive partial charge, from a more electronegative partner
+      const b = a.bonds[0], D = b.a === a ? b.b : b.a;
+      don.push([a, D]);
+    } else if (!hLike(a.el) && (a.ion < 0 || (a.q < -0.05 && lonePairs(a) > 0))) acc.push(a);   // negative, with a lone pair, or an anion
+  }
+  const r0 = HB.r0, cut2 = HB.cut * HB.cut, role = new Map();
+  const bump = (at, key) => { let o = role.get(at); if (!o) role.set(at, o = { acc: 0, don: 0 }); o[key]++; };
+  const hh = 0.05;
+  for (const [H, D] of don) {
+    let ux = H.x - D.x, uy = H.y - D.y, uz = H.z - D.z;
+    const d = Math.hypot(ux, uy, uz) + 1e-9;
+    ux /= d; uy /= d; uz /= d;
+    for (const X of acc) {
+      if (X === D || X === H) continue;
+      const Rx = X.x - H.x, Ry = X.y - H.y, Rz = X.z - H.z;
+      const r2 = Rx * Rx + Ry * Ry + Rz * Rz;
+      if (r2 > cut2 || r2 < 1) continue;
+      if (isBonded(X, D)) continue;
+      const r = Math.sqrt(r2), wx = Rx / r, wy = Ry / r, wz = Rz / r;
+      const c = ux * wx + uy * wy + uz * wz;
+      if (c <= 0.05) continue;
+      const nb = nbrsOf(X);
+      const gA = lonePairGain(X, H, nb);
+      if (gA < 1e-3) continue;
+      const rD = hbRole.get(D), rX = hbRole.get(X);
+      const coop = 1 + HB.coop * ((rD && rD.acc > 0 ? 1 : 0) + (rX && rX.don > 0 ? 1 : 0));
+      // Electrostatic strength: the product of the hydrogen's positive and the acceptor's negative partial charge,
+      // relative to water (0.335 x 0.67). An anion counts as a charge of 0.9 per unit.
+      const qX = X.ion < 0 ? -0.9 * X.ion : -X.q;
+      const eps = HB.eps * coop * Math.min(2, H.q * qX / HB_QREF);
+      const q = Math.pow(r0 / Math.max(r, 0.5 * r0), 2), q10 = Math.pow(q, 5), q12 = q10 * q;
+      const U = eps * (5 * q12 - 6 * q10);
+      const dU = 60 * eps / r * (q10 - q12);          // dU/dr
+      const g = c * c * c * c, dg = 4 * c * c * c;
+      const tx = (ux - c * wx) / r, ty = (uy - c * wy) / r, tz = (uz - c * wz) / r;        // dc/dX
+      const sx = (wx - c * ux) / d, sy = (wy - c * uy) / d, sz = (wz - c * uz) / d;        // dc/dH through u
+      // forces from U*gD, times gA
+      let fXx = -(dU * g * wx + U * dg * tx) * gA, fXy = -(dU * g * wy + U * dg * ty) * gA, fXz = -(dU * g * wz + U * dg * tz) * gA;
+      let fDx = U * dg * sx * gA, fDy = U * dg * sy * gA, fDz = U * dg * sz * gA;
+      let fHx = -(fXx + fDx), fHy = -(fXy + fDy), fHz = -(fXz + fDz);
+      // forces from gA: minus U*gD times its numerical gradient over X, H and X's neighbours
+      const UG = U * g, mv = [X, H, ...nb], mf = [];
+      for (const at of mv) {
+        const f = [0, 0, 0];
+        for (let k = 0; k < 3; k++) {
+          const key = k === 0 ? 'x' : k === 1 ? 'y' : 'z', v0 = at[key];
+          at[key] = v0 + hh; const gp = lonePairGain(X, H, nb);
+          at[key] = v0 - hh; const gm = lonePairGain(X, H, nb);
+          at[key] = v0;
+          f[k] = -UG * (gp - gm) / (2 * hh);
+        }
+        mf.push(f);
+      }
+      const m = Math.hypot(fXx + mf[0][0], fXy + mf[0][1], fXz + mf[0][2]);
+      const sc = m > CFG.fMax ? CFG.fMax / m : 1;
+      X.fx += (fXx + mf[0][0]) * sc; X.fy += (fXy + mf[0][1]) * sc; X.fz += (fXz + mf[0][2]) * sc;
+      D.fx += fDx * sc; D.fy += fDy * sc; D.fz += fDz * sc;
+      H.fx += (fHx + mf[1][0]) * sc; H.fy += (fHy + mf[1][1]) * sc; H.fz += (fHz + mf[1][2]) * sc;
+      for (let i = 0; i < nb.length; i++) {
+        nb[i].fx += mf[2 + i][0] * sc; nb[i].fy += mf[2 + i][1] * sc; nb[i].fz += mf[2 + i][2] * sc;
+      }
+      const str = -U * g * gA / HB.eps;
+      if (str > 0.3) { hbonds.push({ h: H, x: X, d: D, str }); bump(D, 'don'); bump(X, 'acc'); }
+    }
+  }
+  hbRole = role;
+}
+
+// ===================== ORBITAL HELPERS =====================
+const A0 = 52.9;                        // Bohr radius in pm
+const P_ANG = ['px', 'py', 'pz'];
+const D_ANG = ['dxy', 'dyz', 'dxz', 'dz2', 'dx2y2'];
+
+function vnorm(v) { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
+function vcross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+function orthoBasis(d) {
+  const ax = Math.abs(d[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+  const p1 = vnorm(vcross(d, ax));
+  return [p1, vcross(d, p1)];
+}
+function bondDirs(a) {
+  const out = [];
+  for (const b of a.bonds) {
+    const o = b.a === a ? b.b : b.a;
+    out.push(vnorm([o.x - a.x, o.y - a.y, o.z - a.z]));
+  }
+  return out;
+}
+// Orbital axes for an atom: bonded atoms point their p lobes along the bonds; free atoms use the box axes.
+function atomFrame(a) {
+  const bd = bondDirs(a);
+  if (bd.length === 0) return [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  const e1 = bd[0];
+  let e2;
+  if (bd.length >= 2) {
+    const d = bd[1], k = d[0] * e1[0] + d[1] * e1[1] + d[2] * e1[2];
+    e2 = vnorm([d[0] - k * e1[0], d[1] - k * e1[1], d[2] - k * e1[2]]);
+  } else {
+    e2 = orthoBasis(e1)[0];
+  }
+  return [e1, e2, vcross(e1, e2)];
+}
+
+// Orbitals in the valence shell: s (2 electrons max), then p (main group) or d (transition metals).
+function orbitalsFor(el) {
+  const Z = el.Zo || el.Z, ve = Math.max(0, el.ve), n = Math.min(6, Math.max(1, el.period));
+  const core = Math.max(0, Z - ve);
+  const zeff = Math.max(1, Z - core * 0.95 - 0.35 * Math.max(0, ve - 1));
+  const orbs = [];
+  if (el.fBlock) {
+    orbs.push({ n, l: 0, ang: 's', w: 2 });
+  } else if (el.dBlock) {
+    orbs.push({ n, l: 0, ang: 's', w: Math.min(2, ve) });
+    const dN = Math.min(10, Math.max(0, ve - 2));
+    for (const a of D_ANG) orbs.push({ n: Math.max(3, n - 1), l: 2, ang: a, w: dN / 5 });
+  } else {
+    orbs.push({ n, l: 0, ang: 's', w: Math.min(2, ve) });
+    const pN = Math.max(0, ve - 2);
+    for (const a of P_ANG) orbs.push({ n: Math.max(2, n), l: 1, ang: a, w: Math.min(6, pN) / 3 });
+  }
+  if (!orbs.some(o => o.w > 0)) orbs[0].w = 0.001;      // a shell with no electrons still gets a faint cloud
+  return { orbs, zeff };
+}
+
+function angVal(ang, u) {
+  switch (ang) {
+    case 'px': return u[0];
+    case 'py': return u[1];
+    case 'pz': return u[2];
+    case 'dxy': return u[0] * u[1];
+    case 'dyz': return u[1] * u[2];
+    case 'dxz': return u[0] * u[2];
+    case 'dz2': return 3 * u[2] * u[2] - 1;
+    case 'dx2y2': return u[0] * u[0] - u[1] * u[1];
+    default: return 1;
+  }
+}
+function randDir() {
+  const z = 2 * Math.random() - 1, ph = 2 * Math.PI * Math.random(), s = Math.sqrt(1 - z * z);
+  return [s * Math.cos(ph), s * Math.sin(ph), z];
+}
+// Laguerre polynomial L_k^a(x) by recurrence.
+function lag(k, a, x) {
+  if (k === 0) return 1;
+  let L0 = 1, L1 = 1 + a - x;
+  for (let j = 1; j < k; j++) {
+    const L2 = ((2 * j + 1 + a - x) * L1 - (j + a) * L0) / (j + 1);
+    L0 = L1; L1 = L2;
+  }
+  return L1;
+}
+// Hydrogen-like radial function (shape only), rpm in picometres.
+function radialF(n, l, zeff, rpm) {
+  const x = 2 * zeff * (rpm / A0) / n;
+  return Math.pow(x, l) * Math.exp(-x / 2) * lag(n - l - 1, 2 * l + 1, x);
+}
+
+// ===================== ELECTRON DENSITY =====================
+// The valence cloud is the probability density |psi|^2 of the occupied valence orbitals, computed on a
+// 3-D grid for each element. The renderer ray-marches this grid, so the cloud glows the way measured
+// orbital images do: a bright core, a soft halo, and empty space where the density is near zero.
+const VOL_N = 48;                     // grid cells per side
+
+// Normalise one orbital: radial part to unit probability, angular part to unit average.
+function orbitalNorms(o) {
+  const rmax = A0 * o.n * o.n / o.zeff * 3.0 + A0;
+  const M = 400;
+  let acc = 0;
+  for (let i = 0; i < M; i++) {
+    const r = rmax * (i + 0.5) / M;
+    const R = radialF(o.n, o.l, o.zeff, r);
+    acc += r * r * R * R * (rmax / M);
+  }
+  let ang = 0;
+  for (let i = 0; i < 3000; i++) { const v = angVal(o.ang, randDir()); ang += v * v; }
+  o.nrm = acc > 0 ? acc : 1;
+  o.angAvg = ang / 3000 > 0 ? ang / 3000 : 1;
+}
+// Probability density of one normalised orbital at a point (picometres).
+function orbDensity(o, x, y, z) {
+  const r = Math.sqrt(x * x + y * y + z * z);
+  if (r < 1e-6) return 0;
+  const R = radialF(o.n, o.l, o.zeff, r);
+  const a = angVal(o.ang, [x / r, y / r, z / r]);
+  return (R * R / o.nrm) * (a * a / o.angAvg);
+}
+// The element's valence density on a grid. Values are scaled to 0..1 with a square root,
+// so the faint halo shows as well as the bright core.
+function densityGrid(el) {
+  const { orbs, zeff } = orbitalsFor(el);
+  const live = orbs.filter(o => o.w > 0).map(o => ({ n: o.n, l: o.l, ang: o.ang, zeff: zeff, w: o.w }));
+  const wsum = live.reduce((s, o) => s + o.w, 0) || 1;
+  for (const o of live) { o.w /= wsum; orbitalNorms(o); }
+  const S = Math.max(...live.map(o => A0 * o.n * o.n / o.zeff * 3.0)) + A0;
+  const N = VOL_N, vals = new Float32Array(N * N * N);
+  let maxV = 1e-30;
+  for (let k = 0; k < N; k++) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const x = -S + (i + 0.5) * 2 * S / N, y = -S + (j + 0.5) * 2 * S / N, z = -S + (k + 0.5) * 2 * S / N;
+    let d = 0;
+    for (const o of live) d += o.w * orbDensity(o, x, y, z);
+    const idx = (k * N + j) * N + i;
+    vals[idx] = d;
+    if (d > maxV) maxV = d;
+  }
+  const data = new Uint8Array(N * N * N);
+  for (let q = 0; q < vals.length; q++) data[q] = Math.round(255 * Math.min(1, Math.sqrt(vals[q] / maxV)));
+  return { S, N, data, tex: null };
+}
+const VOL = {};
+function volumeFor(el) {
+  if (!VOL[el.Z]) VOL[el.Z] = densityGrid(el);
+  return VOL[el.Z];
+}
+
+
+// ===================== WEBGL RENDERER =====================
+const canvas = document.getElementById('c');
+const gl = canvas.getContext('webgl2', { antialias: true, alpha: false });
+if (!gl) throw new Error('This simulator needs WebGL 2.');
+const FOV = 35 * Math.PI / 180;
+
+const LIT_VS = `
+attribute vec3 aPos; attribute vec3 aNor;
+uniform mat4 uModel; uniform mat4 uVP; uniform mat3 uNorm;
+varying vec3 vN;
+void main() {
+  vN = normalize(uNorm * aNor);
+  gl_Position = uVP * (uModel * vec4(aPos, 1.0));
+}`;
+const LIT_FS = `
+precision mediump float;
+uniform vec3 uColor; uniform vec3 uLight; uniform vec3 uView; uniform float uSpec;
+varying vec3 vN;
+void main() {
+  vec3 n = normalize(vN);
+  float d = max(dot(n, uLight), 0.0);
+  vec3 h = normalize(uLight + uView);
+  float s = pow(max(dot(n, h), 0.0), 36.0);
+  float rim = pow(1.0 - max(dot(n, uView), 0.0), 2.5);
+  vec3 c = uColor * (0.2 + 0.8 * d) + vec3(uSpec * s) + uColor * rim * 0.2;
+  gl_FragColor = vec4(c, 1.0);
+}`;
+const CLOUD_VS = `
+attribute vec3 aPos;
+uniform mat4 uModel; uniform mat4 uVP; uniform float uSize; uniform float uFocal;
+void main() {
+  vec4 c = uVP * (uModel * vec4(aPos, 1.0));
+  gl_Position = c;
+  gl_PointSize = clamp(uSize * uFocal / c.w, 1.0, 40.0);
+}`;
+const CLOUD_FS = `
+precision mediump float;
+uniform vec3 uColor; uniform float uI;
+void main() {
+  vec2 p = gl_PointCoord * 2.0 - 1.0;
+  float d = dot(p, p);
+  if (d > 1.0) discard;
+  float a = 1.0 - d;
+  a *= a;
+  gl_FragColor = vec4(uColor * a * uI, 1.0);
+}`;
+
+function compile(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+function program(vs, fs) {
+  const p = gl.createProgram();
+  gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+  gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  return p;
+}
+const litP = program(LIT_VS, LIT_FS);
+const cloudP = program(CLOUD_VS, CLOUD_FS);
+const LU = {
+  aPos: gl.getAttribLocation(litP, 'aPos'), aNor: gl.getAttribLocation(litP, 'aNor'),
+  uModel: gl.getUniformLocation(litP, 'uModel'), uVP: gl.getUniformLocation(litP, 'uVP'),
+  uNorm: gl.getUniformLocation(litP, 'uNorm'), uColor: gl.getUniformLocation(litP, 'uColor'),
+  uLight: gl.getUniformLocation(litP, 'uLight'), uView: gl.getUniformLocation(litP, 'uView'), uSpec: gl.getUniformLocation(litP, 'uSpec')
+};
+const CU = {
+  aPos: gl.getAttribLocation(cloudP, 'aPos'),
+  uModel: gl.getUniformLocation(cloudP, 'uModel'), uVP: gl.getUniformLocation(cloudP, 'uVP'),
+  uSize: gl.getUniformLocation(cloudP, 'uSize'), uFocal: gl.getUniformLocation(cloudP, 'uFocal'),
+  uColor: gl.getUniformLocation(cloudP, 'uColor'), uI: gl.getUniformLocation(cloudP, 'uI')
+};
+
+// Meshes: a unit sphere and a unit cylinder along z (from -0.5 to 0.5), each vertex as position then normal.
+function makeMesh(verts, idx) {
+  const vb = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+  const ib = gl.createBuffer();
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+  return { vb, ib, n: idx.length };
+}
+const SPHERE = (() => {
+  const lat = 22, lon = 32, v = [], idx = [];
+  for (let i = 0; i <= lat; i++) {
+    const th = i * Math.PI / lat;
+    for (let j = 0; j <= lon; j++) {
+      const ph = j * 2 * Math.PI / lon;
+      const x = Math.sin(th) * Math.cos(ph), y = Math.cos(th), z = Math.sin(th) * Math.sin(ph);
+      v.push(x, y, z, x, y, z);
+    }
+  }
+  for (let i = 0; i < lat; i++) for (let j = 0; j < lon; j++) {
+    const a = i * (lon + 1) + j, b = a + lon + 1;
+    idx.push(a, b, a + 1, a + 1, b, b + 1);
+  }
+  return makeMesh(v, idx);
+})();
+const CYL = (() => {
+  const seg = 20, v = [], idx = [];
+  for (let j = 0; j <= seg; j++) {
+    const ph = j * 2 * Math.PI / seg, x = Math.cos(ph), y = Math.sin(ph);
+    v.push(x, y, -0.5, x, y, 0);   // bottom ring
+    v.push(x, y, 0.5, x, y, 0);    // top ring
+  }
+  for (let j = 0; j < seg; j++) {
+    const a = j * 2, b = (j + 1) * 2;
+    idx.push(a, b, a + 1, a + 1, b, b + 1);
+  }
+  return makeMesh(v, idx);
+})();
+
+// Volume shaders: each atom is a box, and each pixel ray-marches the density grid through it.
+const VOL_VS = `#version 300 es
+in vec3 aPos;
+uniform mat4 uModel; uniform mat4 uVP; uniform float uHalf;
+out vec3 vLocal;
+void main() {
+  vec3 p = aPos * uHalf;
+  vLocal = p;
+  gl_Position = uVP * (uModel * vec4(p, 1.0));
+}`;
+const VOL_FS = `#version 300 es
+precision highp float;
+precision highp sampler3D;
+in vec3 vLocal;
+uniform sampler3D uVol;
+uniform vec3 uEye; uniform float uHalf; uniform float uGain; uniform float uInside;
+uniform vec3 uTint;
+out vec4 fragColor;
+// Cloud palette built from the element's own hue: black, deep tone, mid tone, full tint, then a pale core.
+vec3 cmap(float t) {
+  vec3 c0 = vec3(0.0), c1 = uTint * 0.22, c2 = uTint * 0.6;
+  vec3 c3 = uTint, c4 = mix(uTint, vec3(1.0), 0.88);
+  if (t < 0.25) return mix(c0, c1, t / 0.25);
+  if (t < 0.5) return mix(c1, c2, (t - 0.25) / 0.25);
+  if (t < 0.75) return mix(c2, c3, (t - 0.5) / 0.25);
+  return mix(c3, c4, clamp((t - 0.75) / 0.25, 0.0, 1.0));
+}
+void main() {
+  vec3 start = uInside > 0.5 ? uEye : vLocal;
+  vec3 rd = normalize(vLocal - uEye);
+  const int STEPS = 96;
+  float ds = 3.6 * uHalf / float(STEPS);
+  vec3 col = vec3(0.0);
+  vec3 p = start;
+  for (int i = 0; i < STEPS; i++) {
+    p += rd * ds;
+    if (abs(p.x) > uHalf || abs(p.y) > uHalf || abs(p.z) > uHalf) break;
+    if (uInside > 0.5 && dot(p - vLocal, rd) > 0.0) break;
+    float v = texture(uVol, p / (2.0 * uHalf) + 0.5).r;
+    col += cmap(v) * v * uGain;
+  }
+  fragColor = vec4(col, 1.0);
+}`;
+const volP = program(VOL_VS, VOL_FS);
+const VU = {
+  aPos: gl.getAttribLocation(volP, 'aPos'),
+  uModel: gl.getUniformLocation(volP, 'uModel'), uVP: gl.getUniformLocation(volP, 'uVP'),
+  uHalf: gl.getUniformLocation(volP, 'uHalf'), uVol: gl.getUniformLocation(volP, 'uVol'),
+  uEye: gl.getUniformLocation(volP, 'uEye'), uGain: gl.getUniformLocation(volP, 'uGain'),
+  uInside: gl.getUniformLocation(volP, 'uInside'), uTint: gl.getUniformLocation(volP, 'uTint')
+};
+// Each element gets its own cloud colour. Common elements keep familiar hues (O red, N blue, C amber, H sky);
+// the rest are spread round the colour wheel by the golden angle so neighbours in the table differ.
+const HUE_FIXED = { 1: 200, 6: 38, 7: 225, 8: 355 };
+const tintCache = {};
+function hsv(h, s, v) {
+  const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
+  return [f(5), f(3), f(1)];
+}
+function cloudTint(el) {
+  if (el.tint) return el.tint;
+  return tintCache[el.Z] || (tintCache[el.Z] = hsv(HUE_FIXED[el.Z] ?? (el.Z * 137.508) % 360, 0.85, 1));
+}
+// Upload an element's density grid as a 3-D texture (once).
+function volumeTexture(v) {
+  if (!v.tex) {
+    v.tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_3D, v.tex);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_R, gl.CLAMP_TO_EDGE);
+    gl.texImage3D(gl.TEXTURE_3D, 0, gl.R8, v.N, v.N, v.N, 0, gl.RED, gl.UNSIGNED_BYTE, v.data);
+  }
+  return v.tex;
+}
+
+// Unit cube for the volume boxes. Each face's winding is checked so its front faces point outward.
+const CUBE = (() => {
+  const v = [], idx = [];
+  const addV = (x, y, z) => { v.push(x, y, z, 0, 0, 0); return v.length / 6 - 1; };
+  for (let a = 0; a < 3; a++) for (const s of [-1, 1]) {
+    const b = (a + 1) % 3, c = (a + 2) % 3;
+    const cs = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, w]) => {
+      const p = [0, 0, 0]; p[a] = s; p[b] = u; p[c] = w;
+      return addV(p[0], p[1], p[2]);
+    });
+    const tris = [[cs[0], cs[1], cs[2]], [cs[0], cs[2], cs[3]]];
+    for (let t of tris) {
+      const P = t.map(i => [v[i * 6], v[i * 6 + 1], v[i * 6 + 2]]);
+      const e1 = [P[1][0] - P[0][0], P[1][1] - P[0][1], P[1][2] - P[0][2]];
+      const e2 = [P[2][0] - P[0][0], P[2][1] - P[0][1], P[2][2] - P[0][2]];
+      const nrm = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+      if (nrm[a] * s < 0) t = [t[0], t[2], t[1]];
+      idx.push(...t);
+    }
+  }
+  return makeMesh(v, idx);
+})();
+
+// ----- Matrices (column-major Float32Array(16)) -----
+function mul4(a, b) {
+  const o = new Float32Array(16);
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
+    let s = 0;
+    for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k];
+    o[c * 4 + r] = s;
+  }
+  return o;
+}
+function perspective(fovy, aspect, near, far) {
+  const f = 1 / Math.tan(fovy / 2), o = new Float32Array(16);
+  o[0] = f / aspect; o[5] = f; o[10] = (far + near) / (near - far); o[11] = -1;
+  o[14] = 2 * far * near / (near - far);
+  return o;
+}
+// Model matrix from three axis columns (with optional per-axis scale) and a position.
+function modelOf(e1, e2, e3, p, s) {
+  const sx = s ? s[0] : 1, sy = s ? s[1] : 1, sz = s ? s[2] : 1;
+  return new Float32Array([
+    e1[0] * sx, e1[1] * sx, e1[2] * sx, 0,
+    e2[0] * sy, e2[1] * sy, e2[2] * sy, 0,
+    e3[0] * sz, e3[1] * sz, e3[2] * sz, 0,
+    p[0], p[1], p[2], 1
+  ]);
+}
+// Normal matrix (3x3, column-major): inverse transpose of the scaled rotation.
+function normalOf(e1, e2, e3, s) {
+  const sx = s ? s[0] : 1, sy = s ? s[1] : 1, sz = s ? s[2] : 1;
+  return new Float32Array([e1[0] / sx, e1[1] / sx, e1[2] / sx, e2[0] / sy, e2[1] / sy, e2[2] / sy, e3[0] / sz, e3[1] / sz, e3[2] / sz]);
+}
+
+// ----- Camera: a trackball. The view rotation M (row-major 3x3) is turned by drag axes, so the
+// surface follows the pointer in every direction by the same rule.
+const DIST0 = 1900;                    // camera distance at zoom 1 (pm), fits the box
+let M = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+let zoom = 1, zoomTarget = 1;
+let W = 1, H = 1, DPR = 1;
+function mul3(a, b) {
+  const o = new Array(9).fill(0);
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+    let s = 0; for (let k = 0; k < 3; k++) s += a[r * 3 + k] * b[k * 3 + c];
+    o[r * 3 + c] = s;
+  }
+  return o;
+}
+function axisRot(ax, ang) {
+  const l = Math.hypot(ax[0], ax[1], ax[2]) || 1;
+  const x = ax[0] / l, y = ax[1] / l, z = ax[2] / l;
+  const c = Math.cos(ang), s = Math.sin(ang), t = 1 - c;
+  return [
+    t * x * x + c, t * x * y - s * z, t * x * z + s * y,
+    t * x * y + s * z, t * y * y + c, t * y * z - s * x,
+    t * x * z - s * y, t * y * z + s * x, t * z * z + c
+  ];
+}
+// Keep M a proper rotation after many small turns.
+function orthonormalize() {
+  let r0 = [M[0], M[1], M[2]], r1 = [M[3], M[4], M[5]];
+  const n0 = Math.hypot(...r0); r0 = r0.map(v => v / n0);
+  const d = r1[0] * r0[0] + r1[1] * r0[1] + r1[2] * r0[2];
+  r1 = [r1[0] - d * r0[0], r1[1] - d * r0[1], r1[2] - d * r0[2]];
+  const n1 = Math.hypot(...r1); r1 = r1.map(v => v / n1);
+  const r2 = vcross(r0, r1);
+  M = [...r0, ...r1, ...r2];
+}
+// Turn the view about an axis given in view coordinates.
+function turnView(ax, ang) {
+  M = mul3(axisRot(ax, ang), M);
+  orthonormalize();
+}
+// Pointer drag: the axis is perpendicular to the drag direction, so the surface moves with the pointer
+// whichever way it goes. Sideways drags turn about the vertical axis; up and down turn about the horizontal.
+const SPIN = 0.008;                    // radians per pixel
+function dragTurn(dx, dy) {
+  const len = Math.hypot(dx, dy);
+  if (len < 1e-9) return null;
+  const ax = [dy / len, dx / len, 0];
+  const ang = len * SPIN;
+  turnView(ax, ang);
+  return { ax, ang };
+}
+// View-projection: rotate by M, move back by the camera distance, then perspective.
+function camDist() { return DIST0 / zoom; }
+function viewProj(Dover) {
+  const D = Dover || camDist();
+  const V = new Float32Array([
+    M[0], M[3], M[6], 0,
+    M[1], M[4], M[7], 0,
+    M[2], M[5], M[8], 0,
+    0, 0, -D, 1
+  ]);
+  return mul4(perspective(FOV, W / H, Math.min(10, D * 0.004), D * 20 + 40000), V);
+}
+function screenOf(VP, x, y, z) {
+  const cx = VP[0] * x + VP[4] * y + VP[8] * z + VP[12];
+  const cy = VP[1] * x + VP[5] * y + VP[9] * z + VP[13];
+  const cw = VP[3] * x + VP[7] * y + VP[11] * z + VP[15];
+  return { sx: (cx / cw * 0.5 + 0.5) * W, sy: (1 - (cy / cw * 0.5 + 0.5)) * H, w: cw };
+}
+// Screen point on the plane through the box centre, facing the camera, back to world units.
+function toWorldOnPlane(sx, sy) {
+  const k = (H / 2) / (Math.tan(FOV / 2) * camDist());
+  const X = (sx - W / 2) / k, Y = (H / 2 - sy) / k;
+  return [M[0] * X + M[3] * Y, M[1] * X + M[4] * Y, M[2] * X + M[5] * Y];
+}
+
+
+// ===================== MOLECULES & READOUT =====================
+function molecules() {
+  const seen = new Set(), out = [];
+  for (const a of atoms) {
+    if (seen.has(a)) continue;
+    const comp = [], stack = [a];
+    seen.add(a);
+    while (stack.length) {
+      const x = stack.pop();
+      comp.push(x);
+      for (const b of x.bonds) {
+        const y = b.a === x ? b.b : b.a;
+        if (!seen.has(y)) { seen.add(y); stack.push(y); }
+      }
+    }
+    out.push(comp);
+  }
+  return out;
+}
+// Hill-order formula: carbon first, hydrogen next, then alphabetical.
+function formulaOf(comp) {
+  const cnt = {};
+  for (const a of comp) cnt[a.el.sym] = (cnt[a.el.sym] || 0) + 1;
+  const syms = Object.keys(cnt);
+  syms.sort((x, y) => {
+    if (x === 'C' || y === 'C') return x === 'C' ? -1 : 1;
+    if (x === 'H' && y !== 'C') return -1;
+    if (y === 'H' && x !== 'C') return 1;
+    return x < y ? -1 : x > y ? 1 : 0;
+  });
+  return syms.map(s => s + (cnt[s] > 1 ? cnt[s] : '')).join('');
+}
+function updateStats() {
+  const mols = molecules();
+  const tally = {};
+  let free = 0;
+  for (const m of mols) {
+    if (m.length === 1) { free++; continue; }
+    const f = formulaOf(m);
+    tally[f] = (tally[f] || 0) + 1;
+  }
+  const top = Object.entries(tally).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  let html = '';
+  html += `<div><span>Atoms</span><span>${atoms.length}</span></div>`;
+  html += `<div><span>Bonds</span><span>${bonds.length}</span></div>`;
+  html += `<div><span>Free atoms</span><span>${free}</span></div>`;
+  html += `<div><span>Temperature</span><span>${Math.round(T_SIM * 300)} K</span></div>`;
+  if (top.length) {
+    html += `<div style="margin-top:6px;color:var(--dim)">Molecules</div>`;
+    for (const [f, n] of top) html += `<div><span>${f}</span><span>×${n}</span></div>`;
+  } else {
+    html += `<div style="margin-top:6px;color:var(--dim)">No molecules yet. Add atoms and heat or cool the box.</div>`;
+  }
+  document.getElementById('stats').innerHTML = html + matterHTML();
+}
+
+
+// ===================== BOND CLOUDS (original look) =====================
+const BOND_VS = `#version 300 es
+in vec3 aPos;
+uniform mat4 uModel; uniform mat4 uVP; uniform vec3 uExt;
+out vec3 vLocal;
+void main() {
+  vec3 p = aPos * uExt;
+  vLocal = p;
+  gl_Position = uVP * (uModel * vec4(p, 1.0));
+}`;
+const BOND_FS = `#version 300 es
+precision highp float;
+in vec3 vLocal;
+uniform vec3 uEye; uniform vec3 uExt;
+uniform float uGain, uTime, uMode, uH, uSz, uWA, uWB, uSeed;
+uniform vec3 uTA, uTB;
+out vec4 fragColor;
+vec3 cm(float t, vec3 tint) {
+  vec3 c1 = tint * 0.22, c2 = tint * 0.6, c4 = mix(tint, vec3(1.0), 0.88);
+  if (t < 0.25) return mix(vec3(0.0), c1, t / 0.25);
+  if (t < 0.5) return mix(c1, c2, (t - 0.25) / 0.25);
+  if (t < 0.75) return mix(c2, tint, (t - 0.5) / 0.25);
+  return mix(tint, c4, clamp((t - 0.75) / 0.25, 0.0, 1.0));
+}
+float dens(vec3 p, out float tt) {
+  float t = (p.z + uH) / (2.0 * uH);
+  tt = clamp(t, 0.0, 1.0);
+  float w = mix(uWA, uWB, tt);
+  float rho2 = dot(p.xy, p.xy);
+  float over = t < 0.0 ? -t * 2.0 * uH : (t > 1.0 ? (t - 1.0) * 2.0 * uH : 0.0);
+  float tail = exp(-over * over / (2.0 * uSz * uSz));
+  if (uMode < 0.5) {
+    float wn = w * (0.72 + 0.1 * sin(uTime * 1.3 + uSeed));
+    float shimmer = 0.9 + 0.1 * sin(9.0 * tt - uTime * 2.6 + uSeed);
+    float neck = 0.75 + 0.25 * (1.0 - pow(2.0 * tt - 1.0, 2.0));
+    return exp(-rho2 / (2.0 * wn * wn)) * tail * shimmer * neck;
+  }
+  float wn = w * 0.5;
+  float d = 0.1 * (0.6 + 0.4 * sin(uTime * 3.0 + uSeed * 20.0));
+  float lag = 0.0;
+  for (int k = 0; k < 3; k++) {
+    float tk = fract(uTime * 0.55 + 0.3333 * float(k) + uSeed);
+    float u = (tt - tk) / 0.09;
+    d += exp(-u * u) * (0.45 + 0.9 * tk);
+  }
+  for (int j = 0; j < 3; j++) {
+    float tj = 1.0 - fract(uTime * 0.5 + 0.3333 * float(j) + uSeed * 0.7);
+    float u = (tt - tj) / 0.09;
+    d += 0.7 * exp(-u * u) * (1.0 - 0.4 * tj);
+  }
+  d += 0.2 * smoothstep(0.45, 1.0, tt);
+  return clamp(d, 0.0, 1.4) * exp(-rho2 / (2.0 * wn * wn)) * tail;
+}
+void main() {
+  vec3 ro = uEye, rd = normalize(vLocal - uEye);
+  vec3 inv = 1.0 / rd;
+  vec3 t0 = (-uExt - ro) * inv, t1 = (uExt - ro) * inv;
+  vec3 tmin = min(t0, t1), tmax = max(t0, t1);
+  float tn = max(max(tmin.x, tmin.y), max(tmin.z, 0.0));
+  float tf = min(min(tmax.x, tmax.y), tmax.z);
+  if (tf <= tn) discard;
+  const int STEPS = 56;
+  float ds = (tf - tn) / float(STEPS);
+  float wref = 0.2 * 0.5 * (uWA + uWB);
+  vec3 col = vec3(0.0);
+  for (int i = 0; i < STEPS; i++) {
+    vec3 p = ro + rd * (tn + (float(i) + 0.5) * ds);
+    float tt;
+    float v = dens(p, tt);
+    vec3 tint = mix(uTA, uTB, smoothstep(0.1, 0.9, tt));
+    col += cm(clamp(v, 0.0, 1.0), tint) * v * uGain * ds / wref;
+  }
+  fragColor = vec4(col, 1.0);
+}`;
+const bondP = program(BOND_VS, BOND_FS);
+const BU = {};
+for (const n of ['aPos']) BU[n] = gl.getAttribLocation(bondP, n);
+for (const n of ['uModel', 'uVP', 'uExt', 'uEye', 'uGain', 'uTime', 'uMode', 'uH', 'uSz', 'uWA', 'uWB', 'uSeed', 'uTA', 'uTB'])
+  BU[n] = gl.getUniformLocation(bondP, n);
+
+// Ions are not the same size as their atoms: cations lose their outer shell and shrink, anions swell.
+function ionScale(a) { return a.ion > 0 ? Math.max(0.45, 1 - 0.2 * a.ion) : a.ion < 0 ? Math.min(1.5, 1 + 0.12 * -a.ion) : 1; }
+function ionGain(a) { return a.ion > 0 ? 0.6 : a.ion < 0 ? 1.25 : 1; }
+
+
+// ===================== RENDER =====================
+const UIT = {
+  cloud: document.getElementById('tDots'), nuc: document.getElementById('tNuc'),
+  bonds: document.getElementById('tBonds'),
+  hbShow: document.getElementById('tHBshow')
+};
+document.getElementById('tStruct').onchange = e => { STRUCT.on = e.target.checked; };
+document.getElementById('structScale').oninput = e => { STRUCT.scale = +e.target.value; document.getElementById('structLbl').textContent = '×' + e.target.value; };
+document.getElementById('tHBphys').onchange = e => { HB.on = e.target.checked; };
+document.getElementById('tWall').onchange = e => { WALL.on = e.target.checked; };
+let CLOUD_SCALE = 0.6;     // electron cloud size, relative to the orbital radius
+let hoverAtom = null, mouse = { x: -1e4, y: -1e4 };
+const BG = [0.043, 0.051, 0.07];        // the 3-D view stays dark, so the additive clouds stay visible
+const LIGHT_V = vnorm([0.35, 0.55, 0.75]);
+const NUC_SCALE = 0.05;                  // nucleus radius as a fraction of the covalent radius (kept small: the cloud dominates)
+
+// Rotation transpose applied to a view-space vector gives the world-space vector.
+function toWorldDir(v) {
+  return [M[0] * v[0] + M[3] * v[1] + M[6] * v[2], M[1] * v[0] + M[4] * v[1] + M[7] * v[2], M[2] * v[0] + M[5] * v[1] + M[8] * v[2]];
+}
+function hexRGB(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+}
+function bindLit(mesh) {
+  gl.bindBuffer(gl.ARRAY_BUFFER, mesh.vb);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.ib);
+  gl.enableVertexAttribArray(LU.aPos);
+  gl.vertexAttribPointer(LU.aPos, 3, gl.FLOAT, false, 24, 0);
+  gl.enableVertexAttribArray(LU.aNor);
+  gl.vertexAttribPointer(LU.aNor, 3, gl.FLOAT, false, 24, 12);
+}
+function drawLit(mesh, model, nmat, rgb, spec = 0.5) {
+  gl.uniform1f(LU.uSpec, spec);
+  gl.uniformMatrix4fv(LU.uModel, false, model);
+  gl.uniformMatrix3fv(LU.uNorm, false, nmat);
+  gl.uniform3fv(LU.uColor, rgb);
+  gl.drawElements(gl.TRIANGLES, mesh.n, gl.UNSIGNED_SHORT, 0);
+}
+function cloudBuffer(c) {
+  if (!c.gl) {
+    c.gl = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, c.gl);
+    gl.bufferData(gl.ARRAY_BUFFER, c.pos, gl.DYNAMIC_DRAW);
+  } else {
+    gl.bindBuffer(gl.ARRAY_BUFFER, c.gl);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, c.pos);
+  }
+  return c.gl;
+}
+
+function render(VP) {
+  gl.viewport(0, 0, Math.round(W * DPR), Math.round(H * DPR));
+  gl.clearColor(BG[0], BG[1], BG[2], 1);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthMask(true);
+  gl.disable(gl.BLEND);
+
+  const lightW = toWorldDir(LIGHT_V), viewW = toWorldDir([0, 0, 1]);
+  gl.useProgram(litP);
+  gl.uniformMatrix4fv(LU.uVP, false, VP);
+  gl.uniform3fv(LU.uLight, lightW);
+  gl.uniform3fv(LU.uView, viewW);
+
+  // Far view: when atoms are only a few pixels across, draw groups as bodies or gas instead.
+  if (zoom * H / (2 * Math.tan(FOV / 2) * DIST0) * 100 < 5) { drawFar(); return; }
+
+  // Bonds: lit cylinders, one per bond order, spread side by side for double and triple bonds.
+  if (UIT.bonds.checked) {
+    bindLit(CYL);
+    for (const b of bonds) {
+      if (b.ionic) continue;          // ionic bonds show streaming electrons instead of a stick
+      const pa = b.a, pb = b.b;
+      const dx = pb.x - pa.x, dy = pb.y - pa.y, dz = pb.z - pa.z;
+      const len = Math.hypot(dx, dy, dz);
+      if (len < 1e-6) continue;
+      const e3 = [dx / len, dy / len, dz / len];
+      const [e1, e2] = orthoBasis(e3);
+      const mid = [(pa.x + pb.x) / 2, (pa.y + pb.y) / 2, (pa.z + pb.z) / 2];
+      const rad = b.order > 1 ? 2.1 : 2.8;
+      const gap = b.order > 1 ? 6.5 : 0;
+      for (let k = 0; k < b.order; k++) {
+        const off = (k - (b.order - 1) / 2) * gap;
+        const p = [mid[0] + e1[0] * off, mid[1] + e1[1] * off, mid[2] + e1[2] * off];
+        const s = [rad, rad, len];
+        drawLit(CYL, modelOf(e1, e2, e3, p, s), normalOf(e1, e2, e3, s), [0.78, 0.83, 0.92]);
+      }
+    }
+  }
+
+  // Hydrogen bonds: a short row of pale dots from the hydrogen to its acceptor, brighter when the bond is stronger.
+  if (UIT.hbShow.checked && hbonds.length) {
+    bindLit(SPHERE);
+    const I = [1, 0, 0], J = [0, 1, 0], K = [0, 0, 1];
+    for (const h of hbonds) {
+      const dx = h.x.x - h.h.x, dy = h.x.y - h.h.y, dz = h.x.z - h.h.z, L = Math.hypot(dx, dy, dz);
+      const n = Math.max(3, Math.round(L / 28)), r = 3.2;
+      const sc = [r, r, r], k = Math.min(1, 0.45 + 0.55 * h.str);
+      for (let i = 1; i < n; i++) {
+        const t = i / n;
+        drawLit(SPHERE, modelOf(I, J, K, [h.h.x + dx * t, h.h.y + dy * t, h.h.z + dz * t], sc), normalOf(I, J, K, sc), [0.55 * k, 0.9 * k, 1.0 * k], 0.2);
+      }
+    }
+  }
+
+  // Nuclei: small lit spheres.
+  if (UIT.nuc.checked) {
+    bindLit(SPHERE);
+    const I = [1, 0, 0], J = [0, 1, 0], K = [0, 0, 1];
+    for (const a of atoms) {
+      const r = Math.max(1.2, a.rc * NUC_SCALE) * (a.frozen ? 1.8 : 1);
+      const s = [r, r, r];
+      drawLit(SPHERE, modelOf(I, J, K, [a.x, a.y, a.z], s), normalOf(I, J, K, s),
+        a.frozen ? [0.45, 0.85, 1] : a.el.Z === 1 ? [0.95, 0.95, 0.97] : hexRGB(a.el.color));
+    }
+  }
+
+  // Electron density: each atom's volume is ray-marched and added to the picture, so overlapping clouds glow together.
+  if (UIT.cloud.checked) {
+    gl.useProgram(volP);
+    gl.enable(gl.CULL_FACE);
+    gl.depthMask(false);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.uniformMatrix4fv(VU.uVP, false, VP);
+    gl.uniform1f(VU.uGain, GLOW);
+    gl.uniform1i(VU.uVol, 0);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, CUBE.vb);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, CUBE.ib);
+    gl.enableVertexAttribArray(VU.aPos);
+    gl.vertexAttribPointer(VU.aPos, 3, gl.FLOAT, false, 24, 0);
+    const eyeW = toWorldDir([0, 0, 1]).map(v => v * camDist());
+    const cs = CLOUD_SCALE;
+    for (const a of atoms) {
+      const v = volumeFor(a.el);
+      gl.bindTexture(gl.TEXTURE_3D, volumeTexture(v));
+      const f = atomFrame(a);
+      const d = [eyeW[0] - a.x, eyeW[1] - a.y, eyeW[2] - a.z];
+      const eyeL = [0, 1, 2].map(i => (f[i][0] * d[0] + f[i][1] * d[1] + f[i][2] * d[2]) / (cs * ionScale(a)));
+      const inside = Math.abs(eyeL[0]) < v.S && Math.abs(eyeL[1]) < v.S && Math.abs(eyeL[2]) < v.S;
+      gl.cullFace(inside ? gl.FRONT : gl.BACK);
+      const k = ionScale(a), cks = cs * k;
+      gl.uniform1f(VU.uGain, GLOW * ionGain(a) * (a.ion ? 1 + 0.22 * Math.sin(performance.now() * 0.0022 + (a.ion > 0 ? 0 : Math.PI) + a.id) : 1));
+      gl.uniformMatrix4fv(VU.uModel, false, modelOf(f[0], f[1], f[2], [a.x, a.y, a.z], [cks, cks, cks]));
+      gl.uniform3fv(VU.uEye, eyeL);
+      gl.uniform3fv(VU.uTint, cloudTint(a.el));
+      gl.uniform1f(VU.uHalf, v.S);
+      gl.uniform1f(VU.uInside, inside ? 1 : 0);
+      gl.drawElements(gl.TRIANGLES, CUBE.n, gl.UNSIGNED_SHORT, 0);
+    }
+    // Bond clouds: covalent bonds fuse the two clouds; ionic pairs show electron density streaming between them.
+    gl.useProgram(bondP);
+    gl.uniformMatrix4fv(BU.uVP, false, VP);
+    gl.uniform1f(BU.uTime, (performance.now() % 600000) / 1000);
+    gl.bindBuffer(gl.ARRAY_BUFFER, CUBE.vb);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, CUBE.ib);
+    gl.enableVertexAttribArray(BU.aPos);
+    gl.vertexAttribPointer(BU.aPos, 3, gl.FLOAT, false, 24, 0);
+    const drawBondCloud = (A, B, mode, seed) => {
+      const dx = B.x - A.x, dy = B.y - A.y, dz = B.z - A.z, len = Math.hypot(dx, dy, dz);
+      if (len < 1e-6) return;
+      const e3 = [dx / len, dy / len, dz / len], [e1, e2] = orthoBasis(e3);
+      const mid = [(A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2];
+      const k = cs / 0.6;
+      const wA = 0.42 * A.rc * k * ionScale(A), wB = 0.42 * B.rc * k * ionScale(B);
+      const sz = 0.3 * (A.rc + B.rc) * 0.5 * k, h = len / 2;
+      const ext = [3 * Math.max(wA, wB), 3 * Math.max(wA, wB), h + 3 * sz];
+      const d = [eyeW[0] - mid[0], eyeW[1] - mid[1], eyeW[2] - mid[2]];
+      const eyeL = [e1, e2, e3].map(e => e[0] * d[0] + e[1] * d[1] + e[2] * d[2]);
+      const inside = Math.abs(eyeL[0]) < ext[0] && Math.abs(eyeL[1]) < ext[1] && Math.abs(eyeL[2]) < ext[2];
+      gl.cullFace(inside ? gl.FRONT : gl.BACK);
+      gl.uniformMatrix4fv(BU.uModel, false, modelOf(e1, e2, e3, mid, [1, 1, 1]));
+      gl.uniform3fv(BU.uExt, ext);
+      gl.uniform3fv(BU.uEye, eyeL);
+      gl.uniform1f(BU.uGain, GLOW * (mode ? 0.9 : 1.0));
+      gl.uniform1f(BU.uMode, mode);
+      gl.uniform1f(BU.uH, h); gl.uniform1f(BU.uSz, sz);
+      gl.uniform1f(BU.uWA, wA); gl.uniform1f(BU.uWB, wB);
+      gl.uniform1f(BU.uSeed, seed);
+      gl.uniform3fv(BU.uTA, cloudTint(A.el)); gl.uniform3fv(BU.uTB, cloudTint(B.el));
+      gl.drawElements(gl.TRIANGLES, CUBE.n, gl.UNSIGNED_SHORT, 0);
+    };
+    for (const b of bonds) {
+      if (!b.ionic) drawBondCloud(b.a, b.b, 0, (b.a.id * 7 + b.b.id * 13) % 6.28);
+      else { const cat = b.a.el.en <= b.b.el.en ? b.a : b.b, an = cat === b.a ? b.b : b.a; drawBondCloud(cat, an, 1, ((cat.id * 7 + an.id * 13) % 100) / 100); }
+    }
+    gl.cullFace(gl.BACK);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+    gl.disable(gl.CULL_FACE);
+  }
+}
+
+// Far view. Dense cells are solid bodies shaded like spheres; sparse cells are faint additive gas.
+function drawFar() {
+  bindLit(SPHERE);
+  const I = [1, 0, 0], J = [0, 1, 0], K = [0, 0, 1];
+  const cells = buildCells();
+  // Realistic colour: summed absorbance of each cell's atoms (only used in this zoomed-out view).
+  for (const c of cells) { c.spec = new Float32Array(NL); c.r0 = 0; c.fo = 0; c.dsum = 0; c.ax = null; }
+  STRUCT.view = toWorldDir([0, 0, 1]);
+  if (STRUCT.on) atomOrder();
+  for (const a of atoms) {
+    const sp = atomSpectrum(a), c = a.cell;
+    for (let i = 0; i < NL; i++) c.spec[i] += sp.A[i];
+    c.r0 += sp.R0;
+    if (STRUCT.on && a.ord) { c.fo++; c.dsum += a.nnd; if (!c.ax) c.ax = a.ax; }
+  }
+  // Far out, numbers like 1e23 pm lose float precision on the GPU. So the whole scene is drawn shrunk by k, with the
+  // camera brought in by the same factor: the picture is identical, and the numbers stay moderate.
+  const Dc = camDist(), k = Dc > 1e5 ? 1e4 / Dc : 1;
+  if (k !== 1) gl.uniformMatrix4fv(LU.uVP, false, viewProj(Dc * k));
+  const pmPx = 2 * Math.tan(FOV / 2) * Dc / H;          // picometres per screen pixel at the centre
+  const size = c => { const r = Math.max(CELL * 0.6, Math.cbrt(c.n) * (c.rc / c.n) * 0.9, 1.6 * pmPx); return [r, r, r]; };
+  // A body only a few pixels across has no visible shading or highlight: it is just its own colour.
+  const tiny = r => r / pmPx < 7;
+  const col = c => c.col || (c.col = cellColour(c));
+  // Optics of a body: refractive index from the Lorentz-Lorenz relation, reflectance from the Fresnel
+  // equation, plus extra reflection from metal atoms. Gas (index near 1) reflects almost nothing.
+  const spec = c => {
+    const rcAvg = c.rc / c.n;
+    const x = Math.min(0.95, (4 * Math.PI / 3) * (c.n / CELL_M3) * (1.5 * Math.pow(rcAvg, 3) * 1e-36));
+    const nIdx = Math.sqrt((1 + 2 * x) / (1 - x));
+    const R = Math.pow((nIdx - 1) / (nIdx + 1), 2);
+    return Math.min(1.5, 0.3 + 4 * R + 0.5 * (c.met / c.n));
+  };
+  for (const c of cells) {
+    if (c.n < NMIN) continue;
+    const s = size(c).map(v => v * k);
+    drawLit(SPHERE, modelOf(I, J, K, [c.x * k, c.y * k, c.z * k], s), normalOf(I, J, K, [1, 1, 1]), tiny(size(c)[0]) ? col(c).map(v => Math.min(1, Math.max(0.12, v) * 1.5)) : col(c).map(v => Math.max(0.07, v)), tiny(size(c)[0]) ? 0 : Math.max(spec(c), 0.3));
+  }
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE);
+  gl.depthMask(false);
+  // Faint cells add their light together. Where many fall on one pixel (a distant cluster) the sum would saturate to
+  // white, so each cell's light is shared among the cells on the same pixel: the pixel shows their average colour.
+  const VPf = k !== 1 ? viewProj(Dc * k) : viewProj();
+  const bins = new Map(), keyOf = new Map();
+  for (const c of cells) {
+    if (c.n >= NMIN) continue;
+    const q = screenOf(VPf, c.x * k, c.y * k, c.z * k);
+    const key = Math.round(q.sx / 2) * 100003 + Math.round(q.sy / 2);
+    keyOf.set(c, key); bins.set(key, (bins.get(key) || 0) + 1);
+  }
+  for (const c of cells) {
+    if (c.n >= NMIN) continue;
+    const share = 1 / bins.get(keyOf.get(c));
+    const s = size(c).map(v => v * k);
+    // Even a single atom is shown in its own colour (never washed to white): brightness only fades a little with fewer atoms,
+    // and a dark substance such as carbon gets a faint floor so it can still be seen against the dark background.
+    const kk = Math.min(1, 0.4 + 0.6 * c.n / NMIN) * share;
+    drawLit(SPHERE, modelOf(I, J, K, [c.x * k, c.y * k, c.z * k], s.map(v => v * 1.4)), normalOf(I, J, K, [1, 1, 1]), tiny(size(c)[0]) ? col(c).map(v => Math.min(1, Math.max(0.12, v) * 1.5 * kk)) : col(c).map(v => Math.max(0.09, v) * kk), 0);
+  }
+  gl.depthMask(true);
+  gl.disable(gl.BLEND);
+}
+
+// Nearest atom under the pointer, from its projected position and on-screen radius.
+function pick(VP) {
+  let best = null, bestD = 1e9;
+  for (const a of atoms) {
+    const p = screenOf(VP, a.x, a.y, a.z);
+    if (p.w <= 0) continue;
+    const pxPerPm = (H / 2) / (Math.tan(FOV / 2) * p.w);
+    const d = Math.hypot(p.sx - mouse.x, p.sy - mouse.y) - Math.max(6, a.rc * pxPerPm);
+    if (d < 0 && d < bestD) { bestD = d; best = a; }
+  }
+  return best;
+}
+
+// ===================== DRAG TOOL =====================
+// In Drag mode a press on an atom grabs it (and, if chosen, its whole bonded molecule). The grabbed atoms
+// follow the pointer on a plane facing the camera at the depth where they were picked, at a limited speed so
+// that neighbours stay stable. On release they keep the pointer's velocity, so they can be thrown.
+let toolMode = 'rotate', grab = null;
+const GRAB_MAX_STEP = 25;               // pm per tick
+const THROW_MAX = 4;                    // pm per tick
+function dragActive(shift) { return (toolMode === 'drag') !== !!shift; }
+function viewRows() { return [[M[0], M[1], M[2]], [M[3], M[4], M[5]], [M[6], M[7], M[8]]]; }
+function pointerToPlane(sx, sy, zv) {
+  const d = camDist() - zv;
+  const k = (H / 2) / (Math.tan(FOV / 2) * d);
+  const X = (sx - W / 2) / k, Y = (H / 2 - sy) / k, R = viewRows();
+  return [0, 1, 2].map(i => X * R[0][i] + Y * R[1][i] + zv * R[2][i]);
+}
+function startGrab(a, sx, sy) {
+  const set = document.getElementById('tWhole').checked ? molecules().find(m => m.includes(a)) || [a] : [a];
+  const R = viewRows(), zv = R[2][0] * a.x + R[2][1] * a.y + R[2][2] * a.z;
+  const t = pointerToPlane(sx, sy, zv);
+  grab = { a, set, zv, off: [a.x - t[0], a.y - t[1], a.z - t[2]], px: sx, py: sy };
+  if (MP.role === 'guest') { grab.remote = true; mpToHost({ t: 'grab', id: a.id, whole: document.getElementById('tWhole').checked }); return; }
+  for (const m of set) { m.held = true; m.vx = m.vy = m.vz = 0; }
+}
+function applyGrab() {
+  if (!grab) return;
+  if (grab.remote) { mpGrabSend(); return; }
+  const t = pointerToPlane(grab.px, grab.py, grab.zv), a = grab.a;
+  let dx = t[0] + grab.off[0] - a.x, dy = t[1] + grab.off[1] - a.y, dz = t[2] + grab.off[2] - a.z;
+  const len = Math.hypot(dx, dy, dz);
+  if (len > GRAB_MAX_STEP) { const f = GRAB_MAX_STEP / len; dx *= f; dy *= f; dz *= f; }
+  const sp = Math.hypot(dx, dy, dz) / CFG.dt, c = sp > THROW_MAX ? THROW_MAX / sp : 1;
+  for (const m of grab.set) {
+    m.x += dx; m.y += dy; m.z += dz;
+    m.vx = dx / CFG.dt * c; m.vy = dy / CFG.dt * c; m.vz = dz / CFG.dt * c;
+  }
+}
+function endGrab() {
+  if (!grab) return;
+  if (grab.remote) { mpToHost({ t: 'rel' }); grab = null; return; }
+  for (const m of grab.set) m.held = false;
+  grab = null;
+}
+function setTool(t) {
+  toolMode = t;
+  document.getElementById('toolRot').classList.toggle('on', t === 'rotate');
+  document.getElementById('toolDrag').classList.toggle('on', t === 'drag');
+}
+document.getElementById('toolRot').onclick = () => setTool('rotate');
+document.getElementById('toolDrag').onclick = () => setTool('drag');
+
+// ===================== CAMERA INPUT =====================
+const DEFAULT_M = mul3(axisRot([1, 0, 0], -0.35), axisRot([0, 1, 0], 0.6));
+const defaultZoom = 1;
+const touches = new Map();
+const held = new Set();
+let rotating = false, lastRot = null, pinchStart = null, zoomAtPinch = 1;
+let vel = null;                        // last drag turn, which keeps easing after release
+
+function centroid() {
+  const v = [...touches.values()];
+  return { x: v.reduce((s, p) => s + p.x, 0) / v.length, y: v.reduce((s, p) => s + p.y, 0) / v.length };
+}
+function setZoom(z) { zoomTarget = Math.max(1e-30, Math.min(6, z)); }
+function resetView() {
+  M = DEFAULT_M.slice();
+  vel = null;
+  setZoom(defaultZoom);
+}
+function updateCamera() {
+  zoom = Math.exp(Math.log(zoom) + (Math.log(zoomTarget) - Math.log(zoom)) * 0.2);
+  if (Math.abs(Math.log(zoomTarget / zoom)) < 1e-4) zoom = zoomTarget;
+  if (held.has('j')) turnView([0, -1, 0], 0.025);   // J and L turn the near side left and right, as a drag does
+  if (held.has('l')) turnView([0, 1, 0], 0.025);
+  if (held.has('i')) turnView([-1, 0, 0], 0.02);    // I and K turn the near side up and down
+  if (held.has('k')) turnView([1, 0, 0], 0.02);
+  if (!rotating && vel) {
+    turnView(vel.ax, vel.ang);
+    vel.ang *= 0.92;
+    if (vel.ang < 1e-4) vel = null;
+  }
+}
+
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('pointerdown', e => {
+  canvas.setPointerCapture(e.pointerId);
+  const p = { x: e.clientX, y: e.clientY };
+  if (e.button === 0 && touches.size === 0 && !grab && dragActive(e.shiftKey)) {
+    mouse.x = e.clientX; mouse.y = e.clientY;
+    const a = pick(viewProj());
+    if (a) {
+      startGrab(a, e.clientX, e.clientY);
+      touches.set(e.pointerId, p);
+      vel = null;
+      canvas.classList.add('drag');
+      return;
+    }
+  }
+  touches.set(e.pointerId, p);
+  vel = null;
+  if (touches.size === 2) {
+    const [a, b] = [...touches.values()];
+    pinchStart = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+    zoomAtPinch = zoomTarget;
+    rotating = true; lastRot = centroid();
+    return;
+  }
+  rotating = true; lastRot = p;
+  canvas.classList.add('drag');
+});
+canvas.addEventListener('pointermove', e => {
+  mouse.x = e.clientX; mouse.y = e.clientY;
+  if (!touches.has(e.pointerId)) return;
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (grab) { grab.px = e.clientX; grab.py = e.clientY; return; }
+  if (touches.size === 2 && pinchStart) {
+    const [a, b] = [...touches.values()];
+    setZoom(zoomAtPinch * (Math.hypot(a.x - b.x, a.y - b.y) || 1) / pinchStart);
+    const c = centroid();
+    const t = dragTurn(c.x - lastRot.x, c.y - lastRot.y);
+    if (t) vel = t;
+    lastRot = c;
+    return;
+  }
+  if (rotating && lastRot) {
+    const t = dragTurn(e.clientX - lastRot.x, e.clientY - lastRot.y);
+    if (t) vel = t;
+    lastRot = { x: e.clientX, y: e.clientY };
+  }
+});
+function releasePointer(e) {
+  if (grab && touches.has(e.pointerId)) {
+    endGrab(); touches.delete(e.pointerId);
+    rotating = false; lastRot = null; canvas.classList.remove('drag');
+    return;
+  }
+  touches.delete(e.pointerId);
+  if (touches.size < 2) pinchStart = null;
+  if (touches.size === 1) {
+    rotating = true; lastRot = [...touches.values()][0];
+  } else if (touches.size === 0) {
+    rotating = false; lastRot = null;
+    canvas.classList.remove('drag');
+  }
+}
+canvas.addEventListener('pointerup', releasePointer);
+canvas.addEventListener('pointercancel', releasePointer);
+canvas.addEventListener('pointerleave', () => { mouse.x = -1e4; mouse.y = -1e4; });
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  setZoom(zoomTarget * Math.exp(-e.deltaY * 0.0015));
+}, { passive: false });
+canvas.addEventListener('dblclick', e => {
+  const w = toWorldOnPlane(e.clientX, e.clientY);
+  if (MP.role === 'guest') { mpToHost({ t: 'addAt', key: selected().sym, p: w }); return; }
+  addAtom(selected(), w[0], w[1], w[2], true);
+});
+
+window.addEventListener('keydown', e => {
+  if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+  const k = e.key.toLowerCase();
+  if (k.length === 1 && 'jlik'.includes(k)) held.add(k);
+  if (k === '=' || k === '+') setZoom(zoomTarget * 1.1);
+  if (k === '-' || k === '_') setZoom(zoomTarget / 1.1);
+  if (k === 'r') resetView();
+  if (k === 'g') setTool(toolMode === 'drag' ? 'rotate' : 'drag');
+});
+window.addEventListener('keyup', e => held.delete(e.key.toLowerCase()));
+let shiftDown = false;
+window.addEventListener('keydown', e => { if (e.key === 'Shift') shiftDown = true; });
+window.addEventListener('keyup', e => { if (e.key === 'Shift') shiftDown = false; });
+window.addEventListener('blur', () => held.clear());
+document.getElementById('zIn').onclick = () => setZoom(zoomTarget * 1.2);
+document.getElementById('zOut').onclick = () => setZoom(zoomTarget / 1.2);
+document.getElementById('zReset').onclick = resetView;
+
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+  canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+}
+window.addEventListener('resize', resize);
+resize();
+M = DEFAULT_M.slice();
+setTool('drag');
+
+// ===================== UI =====================
+const elSel = document.getElementById('elSel');
+for (const e of ELEMENTS) {
+  const o = document.createElement('option');
+  o.value = e.sym;
+  o.textContent = `${e.Z}  ${e.sym}  ${e.name}`;
+  elSel.appendChild(o);
+}
+elSel.value = 'C';
+const selected = () => BY_SYM[elSel.value];
+
+function addMany(sym, n) { if (MP.role === 'guest') { mpToHost({ t: 'add', key: sym, n }); return; } spawn(BY_SYM[sym], n); }
+document.getElementById('add1').onclick = () => addMany(elSel.value, 1);
+document.getElementById('add10').onclick = () => addMany(elSel.value, 10);
+document.getElementById('add50').onclick = () => addMany(elSel.value, 50);
+document.getElementById('preWater').onclick = () => { addMany('H', 40); addMany('O', 20); };
+document.getElementById('preMethane').onclick = () => { addMany('C', 20); addMany('H', 80); };
+document.getElementById('preSalt').onclick = () => { addMany('Na', 40); addMany('Cl', 40); };
+document.getElementById('preAir').onclick = () => { addMany('N', 60); addMany('O', 16); };
+document.getElementById('clear').onclick = () => { if (MP.role === 'guest') { mpToHost({ t: 'clear' }); return; } clearAll(); remoteGrabs.clear(); };
+
+const tempEl = document.getElementById('temp');
+function syncTemp() {
+  const K = +tempEl.value;
+  T_SIM = Math.max(K, 0) / 300;
+  document.getElementById('tempLbl').textContent = `${K} K`;
+}
+tempEl.oninput = syncTemp;
+tempEl.addEventListener('input', () => { if (MP.role === 'guest') { MP.tempAt = performance.now(); mpToHost({ t: 'cfg', T: +tempEl.value }); } });
+
+let GLOW = 0.25;                      // brightness of the density glow
+const glowEl = document.getElementById('glow');
+glowEl.oninput = () => {
+  GLOW = +glowEl.value;
+  document.getElementById('glowLbl').textContent = GLOW.toFixed(2);
+};
+
+const cloudSizeEl = document.getElementById('cloudSize');
+cloudSizeEl.oninput = () => {
+  CLOUD_SCALE = +cloudSizeEl.value;
+  document.getElementById('cloudSizeLbl').textContent = `${Math.round(CLOUD_SCALE * 100)}%`;
+};
+const gravEl = document.getElementById('gravity');
+gravEl.oninput = () => {
+  CFG.G = +gravEl.value;
+  document.getElementById('gravLbl').textContent = `G = ${gravEl.value}`;
+};
+const speedEl = document.getElementById('speed');
+let paused = false;
+const pauseBtn = document.getElementById('pause');
+pauseBtn.onclick = () => {
+  paused = !paused;
+  pauseBtn.textContent = paused ? 'Resume' : 'Pause';
+};
+function stepsPerFrame() { return Math.max(1, Math.round(2 * Math.pow(2, +speedEl.value))); }
+speedEl.oninput = () => {
+  document.getElementById('speedLbl').textContent = `${Math.pow(2, +speedEl.value - 1)}×`;
+};
+
+// ===================== FPS =====================
+let fpsFrames = 0, fpsSince = 0;
+function fpsTick(now) {
+  fpsFrames++;
+  if (now - fpsSince >= 500) {
+    const el = document.getElementById('fps');
+    const show = document.getElementById('tFps').checked;
+    el.style.display = show ? 'inline' : 'none';
+    if (show) el.textContent = `${Math.round(fpsFrames * 1000 / (now - fpsSince))} FPS`;
+    fpsFrames = 0; fpsSince = now;
+  }
+}
+
+// ===================== STATES OF MATTER =====================
+// Each state is checked against its physical condition. Where this simulator has the physics (gas,
+// liquid, solid, and the quantum-degeneracy temperatures), the state is evaluated from the system as it
+// is now. Where it does not (quantum many-body phases, nuclear and quark matter, extreme pressure), the
+// entry gives the condition it needs and says it is not modelled or not reached here.
+const HBAR = 1.054571817e-34, KB = 1.380649e-23, MU = 1.66054e-27, ME = 9.1093837e-31;
+const CELL_M3 = Math.pow(CELL * 1e-12, 3);   // one body cell, in m^3
+function matterReport() {
+  const N = atoms.length;
+  if (N === 0) return [];
+  const cells = buildCells();
+  const bodies = cells.filter(c => c.n >= NMIN);
+  let nIn = 0, mIn = 0, veIn = 0;
+  for (const c of bodies) { nIn += c.n; mIn += c.m; }
+  for (const a of atoms) if (a.cell && a.cell.n >= NMIN) veIn += a.el.ve;
+  const freeFrac = 1 - nIn / N;
+  const bpa = 2 * bonds.length / N;                                   // bonds per atom
+  const cohesion = atoms.reduce((s, a) => s + a.eps, 0) / N / T_SIM;  // well depth over thermal energy
+  const TK = T_SIM * 300;
+  const vol = Math.max(1, bodies.length) * CELL_M3;
+  const nDen = nIn / vol;                                             // atoms per m^3 in bodies
+  const rho = mIn * MU / vol;                                         // kg/m^3 in bodies
+  const mAtom = nIn ? (mIn / nIn) * MU : MU;                          // kg per atom
+  const ne = veIn / vol;                                              // valence electrons per m^3
+  const fmt = v => (v >= 1e4 || v < 1e-2) ? v.toExponential(2) : v.toFixed(1);
+
+  const TBEC = nDen > 0 ? (2 * Math.PI * HBAR * HBAR / (mAtom * KB)) * Math.pow(nDen / 2.612, 2 / 3) : 0;
+  const TF = nDen > 0 ? (HBAR * HBAR / (2 * mAtom * KB)) * Math.pow(3 * Math.PI * Math.PI * nDen, 2 / 3) : 0;
+  const TFe = ne > 0 ? (HBAR * HBAR / (2 * ME * KB)) * Math.pow(3 * Math.PI * Math.PI * ne, 2 / 3) : 0;
+  const crit = (name, status, text) => ({ name, status, text });
+
+  return [
+    crit('Gas', freeFrac > 0.5 && cohesion < 1 ? 'present' : 'not present',
+      'Mostly free atoms, with thermal energy above the bonding well depth.'),
+    crit('Liquid', bodies.length && bpa < 2 && cohesion >= 1 ? 'present' : 'not present',
+      'Condensed, with fewer than two bonds per atom (no ordered network).'),
+    crit('Solid', bodies.length && bpa >= 2 && cohesion >= 1.5 ? 'present' : 'not present',
+      'Condensed, with bonded networks and well depth well above thermal energy.'),
+    crit('Plasma', 'not modelled', 'Needs ionisation (Saha equation with ionisation energies). Atoms here stay neutral.'),
+    crit('Bose-Einstein condensate', nDen > 0 && TK < TBEC ? 'criterion met' : 'not reached',
+      `Bosonic gas below T_c. T_c = ${fmt(TBEC)} K, now ${fmt(TK)} K. Quantum statistics are not simulated.`),
+    crit('Fermionic condensate', nDen > 0 && TK < TF ? 'degenerate' : 'not reached',
+      `Fermi temperature T_F = ${fmt(TF)} K, now ${fmt(TK)} K. Pairing (BCS) is not simulated.`),
+    crit('Superfluid', 'not modelled', 'Needs a quantum condensate (BEC or Cooper pairs) below its transition temperature.'),
+    crit('Supersolid', 'not modelled', 'Needs superfluid flow through a crystal at once. Not simulated.'),
+    crit('Quark-gluon plasma', TK >= 1e12 ? 'criterion met' : 'not reached',
+      'Needs about 10^12 K, far above this simulator (currently ' + fmt(TK) + ' K).'),
+    crit('Electron-degenerate matter', ne > 0 && TK < TFe ? 'present' : 'not reached',
+      `Electron Fermi temperature ${fmt(TFe)} K. Metals are degenerate; white-dwarf matter needs about 10^9 kg/m^3.`),
+    crit('Neutron-degenerate matter', rho >= 1e17 ? 'criterion met' : 'not reached',
+      'Needs about 10^17 kg/m^3 (neutron-star cores). Current bodies: ' + fmt(rho) + ' kg/m^3.'),
+    crit('Rydberg matter', 'not modelled', 'Needs highly excited atoms (principal quantum number above about 50).'),
+    crit('Photon condensate', 'not modelled', 'Needs thermal photons trapped in a cavity. No photon field here.'),
+    crit('Time crystal', 'not modelled', 'A periodically driven many-body quantum system. Not simulated.'),
+    crit('Quantum spin liquid', 'not modelled', 'A frustrated quantum magnet. No spins in this model.'),
+    crit('Topological matter', 'not modelled', 'Electron band topology. No electronic band structure here.'),
+    crit('Supercritical fluid', 'not modelled', 'Needs the critical point of the substance. Not in this data.'),
+    crit('Metallic hydrogen', 'not reached', 'Needs about 400 GPa. Pressure is not modelled here.'),
+    crit('Color-superconducting matter', 'not reached', 'Quark matter at extreme density (about 10^18 kg/m^3 or more).'),
+    crit('Nuclear pasta', rho >= 1e14 ? 'criterion met' : 'not reached',
+      'Nuclear-density phase, about 10^14 to 10^15 kg/m^3. Current bodies: ' + fmt(rho) + ' kg/m^3.')
+  ];
+}
+function matterHTML() {
+  const colour = { present: '#3fb950', 'criterion met': '#d29922', degenerate: '#d29922', 'not present': 'var(--dim)', 'not reached': 'var(--dim)', 'not modelled': 'var(--dim)' };
+  let h = '<details style="margin-top:8px"><summary style="cursor:pointer;color:var(--dim)">States of matter</summary>';
+  for (const s of matterReport()) {
+    h += `<div style="margin-top:6px"><div style="display:flex;justify-content:space-between;gap:6px"><span>${s.name}</span><span style="color:${colour[s.status]}">${s.status}</span></div>`;
+    h += `<div style="color:var(--dim);font-size:11px">${s.text}</div></div>`;
+  }
+  return h + '</details>';
+}
+
+// ===================== MAIN LOOP =====================
+let lastStats = 0;
+function frame(now) {
+  fpsTick(now);
+  if (MP.role === 'guest') guestSmooth();
+  if (!paused && !inMenu && MP.role !== 'guest') {
+    const n = stepsPerFrame();
+    for (let s = 0; s < n; s++) physicsStep();
+  }
+  updateCamera();
+  const VP = viewProj();
+  hoverAtom = pick(VP);
+  if (grab && (paused || stepsPerFrame() < 1 || grab.remote)) applyGrab();
+  canvas.style.cursor = grab ? 'grabbing' : (dragActive(shiftDown) && hoverAtom) ? 'pointer' : '';
+  const info = document.getElementById('info');
+  if (hoverAtom) {
+    const a = hoverAtom, el = a.el;
+    const sn = domains(a);
+    const ang = a.bonds.length >= 2 ? Math.round(idealAngle(a) * 180 / Math.PI * 10) / 10 : null;
+    info.style.display = 'block';
+    info.innerHTML =
+      `<b>${el.name}</b> (${el.sym}, Z = ${el.zShow || el.Z}) <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:rgb(${cloudTint(el).map(v => Math.round(v * 255)).join(',')})"></span><br>` +
+      `Mass ${el.mass} u · Valence electrons ${el.ve}<br>` +
+      `Electronegativity ${el.en || 'n/a'} · Bonds ${a.bonds.length} (order ${sumOrder(a)})<br>` +
+      `Lone pairs ${lonePairs(a)} · Charge ${a.q.toFixed(2)}` +
+      (sn ? `<br>Electron domains ${sn}${ang ? ` · ideal angle ${ang}°` : ''}` : '');
+  } else {
+    info.style.display = 'none';
+  }
+  { const wpm = 2 * Math.tan(FOV / 2) * camDist() * W / H;       // width of the view at the centre, in pm
+    const U = [[1e-12, 'pm'], [1e-9, 'nm'], [1e-6, 'µm'], [1e-3, 'mm'], [1, 'm'], [1e3, 'km'], [9.46e15, 'light-years']];
+    const m = wpm * 1e-12; let u = U[0];
+    for (const x of U) if (m >= x[0] * (x[1] === 'pm' ? 0 : 1)) u = x;
+    document.getElementById('viewW').textContent = 'View width: ' + (m / u[0] >= 1e5 || m / u[0] < 0.01 ? (m / u[0]).toExponential(2) : (m / u[0]).toPrecision(3)) + ' ' + u[1]; }
+  render(VP);
+  mpTick(now, VP);
+  if (now - lastStats > 250) { updateStats(); lastStats = now; }
+  requestAnimationFrame(frame);
+}
+
+syncTemp();
+speedEl.oninput();
+
+// ===================== WORLDS: SLOTS, CUSTOM ELEMENTS, START SCREEN =====================
+// A world is either Basic (the built-in elements) or Custom (empty, with only the elements you make). Six save slots
+// live in localStorage; each stores atoms, bonds, camera, settings and the custom element definitions.
+const SLOT_KEY = 'atomLab.slots.v1', NSLOTS = 6;
+let world = { mode: 'basic', defs: [], slot: -1, over: {} };
+let inMenu = true;
+let customCounter = 0;
+const BUILTIN = ELEMENTS.slice();
+
+function loadSlots() { try { const v = JSON.parse(localStorage.getItem(SLOT_KEY)); if (Array.isArray(v) && v.length === NSLOTS) return v; } catch (e) {} return new Array(NSLOTS).fill(null); }
+function storeSlots(a) { try { localStorage.setItem(SLOT_KEY, JSON.stringify(a)); return true; } catch (e) { return false; } }
+
+function applyDef(el, d) {
+  Object.assign(el, { sym: d.sym, name: d.name, mass: d.mass, rc: d.rc, en: d.en, ve: d.ve, color: d.color, period: d.period });
+  el.Zo = d.zs; el.zShow = d.zs; el.def = d;
+  el.dBlock = d.block === 'd'; el.fBlock = d.block === 'f'; el.main = !el.dBlock && !el.fBlock;
+  el.noble = !!d.noble; el.metal = !!d.metal; el.ionicOnly = !!d.ionic;
+  if (el.noble) el.cap = 0;
+  else if (el.Zo === 1 && el.ve === 1) el.cap = 1;
+  else if (el.dBlock) el.cap = el.ve <= 8 ? el.ve : 2;
+  else if (el.fBlock) el.cap = 3;
+  else if (el.ve <= 4) el.cap = el.ve;
+  else if (el.ve <= 0) el.cap = 0;
+  else { const r = ((el.ve - 1) % 8) + 1; el.cap = r <= 4 ? r : 8 - r; }      // fills shell after shell for big valence counts
+  if (d.cap != null && d.cap !== '' && Number.isFinite(+d.cap)) el.cap = Math.max(0, Math.round(+d.cap));
+  if (el.custom || d.color !== ORIG_COLOR[el.Z]) el.tint = hexRGB(d.color); else delete el.tint;
+  delete VOL[el.Z]; SPEC_CACHE.delete('xe' + el.Z); SPEC_CACHE.delete('xc' + el.Z);
+}
+function makeElement(d) {
+  const el = { Z: 1000 + (++customCounter), custom: true };
+  applyDef(el, d);
+  ELEMENTS.push(el); BY_SYM[el.sym] = el; BY_Z[el.Z] = el;
+  return el;
+}
+function resetElements() {                       // drop every custom element and restore the built-in symbol table
+  for (let i = ELEMENTS.length - 1; i >= 0; i--) if (ELEMENTS[i].custom) { delete BY_Z[ELEMENTS[i].Z]; ELEMENTS.splice(i, 1); }
+  for (const k of Object.keys(BY_SYM)) delete BY_SYM[k];
+  for (const e of BUILTIN) BY_SYM[e.sym] = e;
+  restoreBuiltins(); world.over = {};
+}
+function restoreBuiltins() {
+  for (const o of ORIG) {
+    const e = BY_Z[o.Z]; if (!e) continue;
+    for (const k of ['def', 'tint', 'Zo', 'zShow', 'ionicOnly']) delete e[k];
+    Object.assign(e, o);
+    delete VOL[e.Z]; SPEC_CACHE.delete('xe' + e.Z); SPEC_CACHE.delete('xc' + e.Z);
+  }
+}
+function defFromBuiltin(e) {
+  return { name: e.name, sym: e.sym, zs: e.Zo || e.Z, mass: e.mass, rc: e.rc, en: e.en, ve: e.ve, period: e.period,
+    block: e.fBlock ? 'f' : e.dBlock ? 'd' : 's', color: e.color, metal: !!e.metal, noble: !!e.noble, ionic: ionicOnly(e), cap: null };
+}
+function refreshAtomParams() { for (const a of atoms) { a.m = a.el.mass; a.rc = a.el.rc; a.eps = epsOf(a.el); a.sg = vdwOf(a.el) * LJ_K / 2; } }
+function refreshBonds() {
+  for (const b of bonds) {
+    const rs = b.a.rc + b.b.rc, f = b.order === 1 ? 1 : b.order === 2 ? 0.87 : 0.78;
+    b.r0 = b.ionic ? 1.05 * rs : rs * f; b.Eb = bondEnergy(b.a, b.b, b.order);
+  }
+  hbonds.length = 0; layoutDirty = chargeDirty = true;
+}
+function activeElements() { return world.mode === 'custom' ? ELEMENTS.filter(e => e.custom) : BUILTIN.concat(ELEMENTS.filter(e => e.custom)); }
+function rebuildElSel() {
+  const keep = elSel.value;
+  elSel.innerHTML = '';
+  for (const e of activeElements()) {
+    const o = document.createElement('option');
+    o.value = e.sym;
+    o.textContent = e.custom ? `${e.sym}  ${e.name}` : `${e.Z}  ${e.sym}  ${e.name}${e.def ? '  (edited)' : ''}`;
+    elSel.appendChild(o);
+  }
+  if ([...elSel.options].some(o => o.value === keep)) elSel.value = keep;
+  else if (world.mode === 'basic') elSel.value = 'C';
+  const none = activeElements().length === 0;
+  for (const id of ['add1', 'add10', 'add50']) document.getElementById(id).disabled = none;
+  document.getElementById('presets').style.display = world.mode === 'basic' ? '' : 'none';
+  const showList = world.mode === 'custom' || GOD.on;
+  document.getElementById('customBox').style.display = showList ? '' : 'none';
+  const L = document.getElementById('customList');
+  L.innerHTML = '';
+  if (showList) {
+    const cl = ELEMENTS.filter(e => e.custom);
+    if (!cl.length) L.innerHTML = '<div style="color:var(--dim);font-size:12px">No elements yet. Make one to start.</div>';
+    for (const e of cl) {
+      const row = document.createElement('div'); row.className = 'cel';
+      const c = cloudTint(e).map(v => Math.round(v * 255)).join(',');
+      row.innerHTML = `<span class="sw" style="background:rgb(${c})"></span><span class="nm"></span><button>Edit</button><button>Delete</button>`;
+      row.querySelector('.nm').textContent = `${e.sym}  ${e.name}`;
+      const [be, bd] = row.querySelectorAll('button');
+      be.onclick = () => openEditor(e);
+      twoClick(bd, 'Sure?', () => deleteElement(e));
+      L.appendChild(row);
+    }
+  }
+}
+function deleteElement(el) {
+  for (const a of atoms.slice()) if (a.el === el) { for (const b of a.bonds.slice()) breakBond(b); }
+  atoms = atoms.filter(a => a.el !== el);
+  delete BY_Z[el.Z]; delete BY_SYM[el.sym];
+  ELEMENTS.splice(ELEMENTS.indexOf(el), 1);
+  world.defs = world.defs.filter(d => d !== el.def);
+  hbonds.length = 0; layoutDirty = chargeDirty = true;
+  rebuildElSel();
+}
+
+// ---- the element editor ----
+let editing = null;
+const $ = id => document.getElementById(id);
+const EDF = { cap: 'edCap', name: 'edName', sym: 'edSym', zs: 'edZ', mass: 'edMass', rc: 'edRc', en: 'edEn', ve: 'edVe', period: 'edPer', block: 'edBlock', color: 'edCol', metal: 'edMetal', noble: 'edNoble', ionic: 'edIonic' };
+function fillEditor(d) {
+  for (const k in EDF) { const el = $(EDF[k]); if (el.type === 'checkbox') el.checked = !!d[k]; else el.value = d[k] == null ? '' : d[k]; }
+}
+function openEditor(el) {
+  editing = el || null;
+  $('edTitle').textContent = el ? `Edit ${el.name}` : 'New element';
+  const cs = $('edCopy'); cs.innerHTML = '<option value="">(none)</option>';
+  for (const e of BUILTIN) { const o = document.createElement('option'); o.value = e.sym; o.textContent = `${e.Z}  ${e.sym}  ${e.name}`; cs.appendChild(o); }
+  cs.value = '';
+  fillEditor(el ? (el.def || defFromBuiltin(el)) : { name: '', sym: '', zs: 6, mass: 12, rc: 77, en: 2.5, ve: 4, period: 2, block: 's', color: '#4aa3ff', metal: false, noble: false, ionic: false });
+  $('edErr').textContent = '';
+  $('edSym').disabled = !!(el && !el.custom);
+  setEditorLimits();
+  $('edModal').style.display = 'flex';
+}
+$('edCopy').onchange = () => {
+  const e = BY_SYM[$('edCopy').value] || BUILTIN.find(x => x.sym === $('edCopy').value);
+  if (!e) return;
+  fillEditor({ name: $('edName').value || e.name, sym: $('edSym').value || e.sym, zs: e.Z, mass: e.mass, rc: e.rc, en: e.en || 1, ve: e.ve,
+    period: e.period, block: e.fBlock ? 'f' : e.dBlock ? 'd' : 's', color: e.color, metal: e.metal, noble: e.noble, ionic: IONIC_ONLY.has(e.Z) });
+};
+$('edCancel').onclick = () => { $('edModal').style.display = 'none'; };
+$('edSave').onclick = () => {
+  const g = k => { const el = $(EDF[k]); if (k === 'cap') return el.value === '' ? null : Math.max(0, Math.round(+el.value)); return el.type === 'checkbox' ? el.checked : el.type === 'number' ? +el.value : el.value.trim(); };
+  const d = {}; for (const k in EDF) d[k] = g(k);
+  const err = (() => {
+    if (!d.name) return 'Give the element a name.';
+    if (!/^[A-Za-z][A-Za-z]{0,2}$/.test(d.sym)) return 'The symbol is 1 to 3 letters.';
+    d.sym = d.sym[0].toUpperCase() + d.sym.slice(1).toLowerCase();
+    if (activeElements().some(e => e.sym === d.sym && e !== editing)) return `Symbol ${d.sym} is already used.`;
+    for (const [k, lo, hi, nm] of (GOD.on ? GOD_LIMITS : [['zs', 1, 118, 'Atomic number'], ['mass', 1, 500, 'Mass'], ['rc', 20, 250, 'Radius'], ['en', 0.5, 4.5, 'Electronegativity'], ['ve', 1, 8, 'Valence electrons'], ['period', 1, 7, 'Period']]))
+      if (!(d[k] >= lo && d[k] <= hi)) return `${nm} must be between ${lo} and ${hi}.`;
+    d.zs = Math.round(d.zs); d.ve = Math.round(d.ve); d.period = Math.round(d.period);
+    return '';
+  })();
+  if (err) { $('edErr').textContent = err; return; }
+  if (editing) {
+    delete BY_SYM[editing.sym];
+    const di = world.defs.indexOf(editing.def);
+    applyDef(editing, d);
+    BY_SYM[editing.sym] = editing;
+    if (di >= 0) world.defs[di] = editing.def;
+    if (!editing.custom) world.over[editing.sym] = editing.def;
+    for (const a of atoms) if (a.el === editing) { a.m = editing.mass; a.rc = editing.rc; a.eps = epsOf(editing); a.sg = vdwOf(editing) * LJ_K / 2; }
+    refreshBonds(); layoutDirty = chargeDirty = true;
+  } else { const el = makeElement(d); world.defs.push(el.def); elSel.value = el.sym; }
+  $('edModal').style.display = 'none';
+  rebuildElSel();
+};
+function setEditorLimits() {
+  const lim = { edZ: [1, 118], edMass: [1, 500], edRc: [20, 250], edEn: [0.5, 4.5], edVe: [1, 8], edPer: [1, 7] };
+  for (const id in lim) {
+    const el = $(id);
+    if (GOD.on) { el.removeAttribute('min'); el.removeAttribute('max'); } else { el.min = lim[id][0]; el.max = lim[id][1]; }
+  }
+}
+$('newEl').onclick = () => openEditor(null);
+
+// ---- snapshots ----
+function ekey(el) { return el.custom ? 'c' + world.defs.indexOf(el.def) : el.sym; }
+function snapshot() {
+  const idx = new Map(atoms.map((a, i) => [a, i]));
+  return {
+    v: 1, mode: world.mode, defs: world.defs.map(d => ({ ...d })), savedAt: Date.now(),
+    atoms: atoms.map(a => [ekey(a.el), +a.x.toFixed(2), +a.y.toFixed(2), +a.z.toFixed(2), +a.vx.toFixed(4), +a.vy.toFixed(4), +a.vz.toFixed(4)]),
+    bonds: bonds.map(b => [idx.get(b.a), idx.get(b.b), b.order, b.ionic ? 1 : 0]),
+    cam: { M: M.slice(), zoom: zoomTarget }, T: +tempEl.value, speed: +speedEl.value,
+    ui: { clouds: UIT.cloud.checked, bonds: UIT.bonds.checked, nuc: UIT.nuc.checked, hbPhys: $('tHBphys').checked, hbShow: UIT.hbShow.checked, wall: $('tWall').checked },
+    god: godSave()
+  };
+}
+// Older saves (and the lost version) used other field names: custom, camera, settings, atoms with "s", block "main",
+// and an ISO date string. Convert them to the current layout.
+function normalizeSnap(sn) {
+  if (!sn || typeof sn !== 'object') return sn;
+  const o = { ...sn };
+  if (!o.defs && Array.isArray(o.custom)) o.defs = o.custom;
+  if (o.defs) o.defs = o.defs.map(d => ({ ...d, block: d.block === 'd' || d.block === 'f' ? d.block : 's', zs: d.zs || d.Z || 6, color: d.color || '#4aa3ff' }));
+  if (!o.cam && o.camera) o.cam = { M: o.camera.M, zoom: o.camera.zoom };
+  if (typeof o.savedAt === 'string') o.savedAt = Date.parse(o.savedAt) || Date.now();
+  const st = o.settings;
+  if (st) {
+    if (o.T == null && st.temp != null) o.T = +st.temp;
+    if (o.speed == null && st.speed != null) o.speed = +st.speed;
+    if (!o.ui) o.ui = { clouds: st.tDots, bonds: st.tBonds, nuc: st.tNuc, hbPhys: st.tHB, hbShow: st.tHBshow, wall: st.tWall };
+    o.extra = { gravity: st.gravity, glow: st.glow, cloudSize: st.cloudSize, fps: st.tFps, whole: st.tWhole };
+  }
+  return o;
+}
+function loadSnapshot(sn) {
+  sn = normalizeSnap(sn);
+  clearAll(); resetElements();
+  world.mode = sn.mode === 'custom' ? 'custom' : 'basic';
+  world.defs = []; const made = [];
+  for (const d of sn.defs || []) { const el = makeElement(d); world.defs.push(el.def); made.push(el); }
+  try { godLoad(sn.god); } catch (e) { console.error(e); }
+  if (!Array.isArray(sn.atoms)) throw new Error('unreadable save');
+  const list = [];
+  // Accepts our own array rows [key, x, y, z, vx, vy, vz] and also object rows from other saves
+  // ({el|sym|symbol|element|e|Z, x, y, z, vx, vy, vz}).
+  const num = v => (Number.isFinite(+v) ? +v : 0);
+  const pick = (r, ...ks) => { for (const k of ks) if (r[k] != null) return r[k]; };
+  const elOf = k => {
+    if (k == null) return null;
+    if (String(k)[0] === 'c' && made[+String(k).slice(1)]) return made[+String(k).slice(1)];
+    return BY_SYM[k] || BY_Z[k] || (typeof k === 'string' ? BY_SYM[k[0].toUpperCase() + k.slice(1).toLowerCase()] : null) || null;
+  };
+  for (const r of sn.atoms || []) {
+    const row = Array.isArray(r) ? { k: r[0], x: r[1], y: r[2], z: r[3], vx: r[4], vy: r[5], vz: r[6] }
+      : r && typeof r === 'object' ? { k: pick(r, 'el', 's', 'sym', 'symbol', 'element', 'e', 'Z', 'type'), x: pick(r, 'x', 'px'), y: pick(r, 'y', 'py'), z: pick(r, 'z', 'pz'), vx: pick(r, 'vx'), vy: pick(r, 'vy'), vz: pick(r, 'vz') } : null;
+    const el = row && elOf(row.k && row.k.sym ? row.k.sym : row.k);
+    if (!el) { list.push(null); continue; }
+    const a = addAtom(el, num(row.x), num(row.y), num(row.z), false); a.vx = num(row.vx); a.vy = num(row.vy); a.vz = num(row.vz); list.push(a);
+  }
+  for (const b of sn.bonds || []) {
+    const ia = Array.isArray(b) ? b[0] : pick(b || {}, 'a', 'i', 'from'), ib = Array.isArray(b) ? b[1] : pick(b || {}, 'b', 'j', 'to');
+    const A = list[ia], B = list[ib];
+    if (!A || !B) continue;
+    const ord = Array.isArray(b) ? b[2] : b.order, ion = Array.isArray(b) ? b[3] : b.ionic;
+    const bd = makeBond(A, B); if (bd) { bd.order = Math.min(num(ord) || bd.order, 3); bd.Eb = bondEnergy(A, B, bd.order); bd.ionic = !!ion; }
+  }
+  const wanted = (sn.atoms || []).length;
+  if (wanted > 0 && atoms.length === 0) throw new Error('unreadable save');
+  try { if (sn.cam && Array.isArray(sn.cam.M) && sn.cam.M.length === M.length) { M = sn.cam.M.map(Number); setZoom(+sn.cam.zoom || defaultZoom); zoom = zoomTarget; } else { M = DEFAULT_M.slice(); setZoom(defaultZoom); } } catch (e) {}
+  try { if (sn.T != null) { tempEl.value = sn.T; syncTemp(); } } catch (e) {}
+  try { if (sn.speed != null) { speedEl.value = sn.speed; speedEl.oninput(); } } catch (e) {}
+  try {
+    if (sn.ui) {
+      const u = sn.ui, on = (v, d) => (v == null ? d : !!v);
+      UIT.cloud.checked = on(u.clouds, true); UIT.bonds.checked = true; UIT.nuc.checked = on(u.nuc, true);
+      HB.on = on(u.hbPhys, true); $('tHBphys').checked = HB.on; UIT.hbShow.checked = on(u.hbShow, true);
+      WALL.on = on(u.wall, true); $('tWall').checked = WALL.on;
+    }
+  } catch (e) {}
+  try {
+    const x = sn.extra;
+    if (x) {
+      for (const [id, v] of [['gravity', x.gravity], ['glow', x.glow], ['cloudSize', x.cloudSize]]) if (v != null) { const e = $(id); e.value = v; if (e.oninput) e.oninput(); else e.dispatchEvent(new Event('input')); }
+      if (x.fps != null) { $('tFps').checked = !!x.fps; $('tFps').dispatchEvent(new Event('change')); }
+      if (x.whole != null) $('tWhole').checked = !!x.whole;
+    }
+  } catch (e) {}
+  rebuildElSel(); computeCharges(); layoutDirty = true;
+}
+function newWorld(mode) {
+  clearAll(); resetElements(); resetPhysics(); setGod(false);
+  world.mode = mode; world.defs = [];
+  M = DEFAULT_M.slice(); setZoom(defaultZoom);
+  rebuildElSel();
+  if (mode === 'basic') { addMany('H', 40); addMany('O', 20); }
+}
+
+// ---- menus ----
+function showMenu(html) { $('menuBox').innerHTML = html; $('menu').style.display = 'flex'; inMenu = true; }
+function hideMenu() { $('menu').style.display = 'none'; inMenu = false; }
+let toastT = 0;
+function note(msg) {
+  let t = document.getElementById('toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99;background:#1a2130;color:#e7eaf0;border:1px solid #6aa9ff;border-radius:8px;padding:10px 14px;max-width:min(520px,92vw);font-size:13px'; document.body.appendChild(t); }
+  t.textContent = msg; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => { t.style.display = 'none'; }, 6000);
+}
+// Two-click confirmation on a button (no browser dialogs).
+function twoClick(btn, label, fn) {
+  const orig = btn.textContent;
+  btn.onclick = () => {
+    if (btn.dataset.armed) { fn(); return; }
+    btn.dataset.armed = '1'; btn.textContent = label;
+    setTimeout(() => { delete btn.dataset.armed; btn.textContent = orig; }, 3000);
+  };
+}
+function esc(t) { return String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
+function startScreen() {
+  showMenu(`<h1>Atom Lab</h1><div class="tag">Atoms, electrons and bonds, built from the rules that real ones follow.</div>
+    <button class="big" id="mPlay">Play</button>
+    <div style="margin-top:14px"><button id="mJoin">Join a friend's game</button></div>
+    <div style="margin-top:30px;color:#8a93a6;font-size:12px">Your worlds are saved in this browser.</div>`);
+  $('mPlay').onclick = slotScreen;
+  $('mJoin').onclick = () => mpJoinModal();
+}
+function slotScreen() {
+  const slots = loadSlots();
+  let h = `<h1 style="font-size:30px">Choose a slot</h1><div class="tag">Six worlds. Click one to open or start it.</div><div class="slots">`;
+  slots.forEach((s, i) => {
+    if (s && typeof s === 'object') { s = normalizeSnap(s); s.atoms = Array.isArray(s.atoms) ? s.atoms : []; s.bonds = Array.isArray(s.bonds) ? s.bonds : []; if (!Number.isFinite(+s.savedAt)) s.savedAt = Date.now(); }
+    else s = null;
+    if (!s) h += `<div class="slot"><b>Slot ${i + 1}</b><div class="meta">Empty</div><div class="acts"><button data-new="${i}">New world</button></div></div>`;
+    else h += `<div class="slot"><b>Slot ${i + 1} · ${esc(s.name || (s.mode === 'custom' ? 'Custom' : 'Basic'))}</b>
+      <div class="meta">${s.atoms.length} atoms · ${s.bonds.length} bonds${s.defs && s.defs.length ? ' · ' + s.defs.length + ' custom element' + (s.defs.length > 1 ? 's' : '') : ''}<br>${esc(new Date(s.savedAt).toLocaleString())}</div>
+      <div class="acts"><button data-load="${i}">Open</button><button data-new="${i}">Replace</button><button data-del="${i}">Delete</button></div></div>`;
+  });
+  h += `</div><div class="acts" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button id="mBack">Back</button><button id="mExp">Export slots</button><button id="mImp">Import slots</button></div>`;
+  showMenu(h);
+  $('mBack').onclick = startScreen;
+  $('mExp').onclick = () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(loadSlots())], { type: 'application/json' }));
+    const a = document.createElement('a'); a.href = url; a.download = 'atom-lab-slots.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+  };
+  $('mImp').onclick = () => {
+    const f = document.createElement('input'); f.type = 'file'; f.accept = 'application/json,.json';
+    f.onchange = () => f.files[0].text().then(t => { try { const v = JSON.parse(t); if (Array.isArray(v) && v.length === NSLOTS) { try { localStorage.setItem(SLOT_KEY + '.backup', localStorage.getItem(SLOT_KEY) || ''); } catch (e) {} storeSlots(v); slotScreen(); } else note('That file is not an Atom Lab slot export.'); } catch (e) { note('That file could not be read.'); } });
+    f.click();
+  };
+  document.querySelectorAll('[data-load]').forEach(b => b.onclick = () => {
+    const i = +b.dataset.load;
+    try { loadSnapshot(slots[i]); }
+    catch (e) { clearAll(); resetElements(); resetPhysics(); setGod(false); note('This slot could not be read (it looks like it was saved by a different version), so it was left untouched.'); return; }
+    world.slot = i; enterWorld();
+  });
+  document.querySelectorAll('[data-del]').forEach(b => twoClick(b, 'Sure?', () => { const a = loadSlots(); a[+b.dataset.del] = null; storeSlots(a); slotScreen(); }));
+  document.querySelectorAll('[data-new]').forEach(b => { const i = +b.dataset.new; if (slots[i]) twoClick(b, 'Sure?', () => modeScreen(i)); else b.onclick = () => modeScreen(i); });
+}
+function modeScreen(i) {
+  showMenu(`<h1 style="font-size:30px">New world in slot ${i + 1}</h1><div class="tag">Which elements will it have?</div>
+    <div class="pick">
+      <div class="opt"><b style="font-size:17px">Basic</b><p>The built-in periodic table, with water already in the box.</p><button data-mode="basic">Start Basic</button></div>
+      <div class="opt"><b style="font-size:17px">Custom</b><p>An empty world. No elements at all until you make your own: choose their mass, size, electronegativity and more.</p><button data-mode="custom">Start Custom</button></div>
+    </div><button id="mBack">Back</button>`);
+  $('mBack').onclick = slotScreen;
+  document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+    newWorld(b.dataset.mode); world.slot = i; saveCurrent(); enterWorld();
+  });
+}
+function enterWorld() {
+  hideMenu();
+  $('slotName').textContent = world.slot >= 0 ? `Slot ${world.slot + 1} · ${world.mode === 'custom' ? 'Custom' : 'Basic'} world` : '';
+}
+function saveCurrent() {
+  if (world.slot < 0) return false;
+  const a = loadSlots(); a[world.slot] = snapshot();
+  return storeSlots(a);
+}
+$('mSave').onclick = () => { const ok = saveCurrent(); $('mSave').textContent = ok ? 'Saved' : 'Not saved'; setTimeout(() => { $('mSave').textContent = 'Save'; }, 1200); };
+$('mMenu').onclick = () => { saveCurrent(); slotScreen(); };
+setInterval(() => { if (!inMenu) saveCurrent(); }, 20000);
+addEventListener('pagehide', () => { if (!inMenu) saveCurrent(); });
+
+// ===================== GOD MODE =====================
+// Every number in the physics is a slider with a box beside it: type any value, even far outside the slider.
+const GP = [
+  ['G', 'Gravity strength', () => CFG.G, v => { CFG.G = v; gravEl.value = Math.min(10, v); document.getElementById('gravLbl').textContent = `G = ${v}`; }, 0, 100, 0.5],
+  ['kc', 'Electric force (Coulomb)', () => CFG.kc, v => { CFG.kc = v; }, 0, 5000, 10],
+  ['soft', 'Electric softening (pm)', () => CFG.soft, v => { CFG.soft = v; SOFT2 = v * v; }, 0, 200, 1],
+  ['kSpring', 'Bond stiffness', () => CFG.kSpring, v => { CFG.kSpring = v; }, 0, 10, 0.05],
+  ['kAng', 'Bond-angle stiffness', () => CFG.kAng, v => { CFG.kAng = v; }, 0, 10, 0.05],
+  ['pForm', 'Bond forming chance', () => CFG.pForm, v => { CFG.pForm = v; }, 0, 1, 0.005],
+  ['reach', 'Bond reach (x radii)', () => CFG.reach, v => { CFG.reach = v; }, 0.5, 6, 0.05],
+  ['bscale', 'Bond strength x', () => BOND_SCALE, v => { BOND_SCALE = v; refreshBonds(); }, 0, 100, 0.5],
+  ['brate', 'Bond breaking rate', () => CFG.breakRate, v => { CFG.breakRate = v; }, 0, 1, 0.001],
+  ['vsize', 'van der Waals size x', () => GOD.vdwSize, v => { GOD.vdwSize = v; refreshAtomParams(); }, 0.1, 5, 0.05],
+  ['vdepth', 'van der Waals depth x', () => GOD.vdwDepth, v => { GOD.vdwDepth = v; refreshAtomParams(); }, 0, 50, 0.1],
+  ['mcoh', 'Metal cohesion x', () => GOD.metalCoh, v => { GOD.metalCoh = v; }, 0, 20, 0.1],
+  ['hbeps', 'Hydrogen-bond strength', () => HB.eps, v => { HB.eps = v; }, 0, 60, 0.5],
+  ['hbr0', 'Hydrogen-bond length (pm)', () => HB.r0, v => { HB.r0 = v; HB.cut = v * 1.8; }, 100, 400, 5],
+  ['fmax', 'Force limit', () => CFG.fMax, v => { CFG.fMax = v; }, 0.5, 200, 0.5],
+  ['tau', 'Thermostat time (ticks)', () => CFG.tau, v => { CFG.tau = Math.max(1, v); }, 1, 500, 1],
+  ['dt', 'Time step', () => CFG.dt, v => { CFG.dt = v; }, 0.05, 3, 0.05],
+  ['gdown', 'Downward pull', () => GOD.gdown, v => { GOD.gdown = v; }, 0, 10, 0.1],
+  ['drag', 'Drag (friction)', () => GOD.drag, v => { GOD.drag = v; }, 0, 0.3, 0.005],
+  ['wall', 'Container size x', () => GOD.wall, v => { GOD.wall = Math.max(0.05, v); }, 0.2, 20, 0.1],
+  ['spawnR', 'Start-cloud radius (pm)', () => CFG.spawnR, v => { CFG.spawnR = Math.max(10, v); }, 50, 3000, 10]
+];
+const GP_DEFAULT = Object.fromEntries(GP.map(p => [p[0], p[2]()]));
+const godRows = {};
+(function buildGodParams() {
+  const box = document.getElementById('godParams');
+  for (const [id, label, get, set, lo, hi, st] of GP) {
+    const row = document.createElement('div');
+    row.innerHTML = `<label style="margin-bottom:0"><span>${label}</span><input type="number" step="any" style="width:84px"></label><input type="range" min="${lo}" max="${hi}" step="${st}">`;
+    const num = row.querySelector('input[type=number]'), rng = row.querySelector('input[type=range]');
+    const show = () => { const v = get(); num.value = +(+v).toPrecision(6); rng.value = v; };
+    num.onchange = () => { const v = +num.value; if (Number.isFinite(v)) set(v); show(); };
+    rng.oninput = () => { set(+rng.value); num.value = +(+rng.value).toPrecision(6); };
+    godRows[id] = { show, set };
+    box.appendChild(row); show();
+  }
+})();
+function godShowAll() { for (const id in godRows) godRows[id].show(); }
+function resetPhysics() {
+  for (const p of GP) p[3](GP_DEFAULT[p[0]]);
+  Object.assign(GOD, { thermo: true, capOverride: null, nobleBond: false, metalCovalent: false, noIonic: false });
+  tempEl.max = 3000; if (+tempEl.value > 3000) { tempEl.value = 3000; syncTemp(); }
+  godShowAll(); godSyncToggles();
+}
+function godSyncToggles() {
+  $('gThermo').checked = GOD.thermo; $('gNoble').checked = GOD.nobleBond; $('gMetalCov').checked = GOD.metalCovalent; $('gNoIonic').checked = GOD.noIonic;
+  $('gCapOn').checked = GOD.capOverride != null; if (GOD.capOverride != null) $('gCap').value = GOD.capOverride;
+  $('gTemp').value = Math.round(T_SIM * 300);
+}
+function setGod(on) {
+  if (!on && GOD.on) { resetPhysics(); }
+  GOD.on = !!on;
+  $('tGod').checked = GOD.on;
+  $('godBox').style.display = GOD.on ? '' : 'none';
+  $('godHint').style.display = GOD.on ? '' : 'none';
+  speedEl.max = GOD.on ? 6 : 3; if (+speedEl.value > +speedEl.max) { speedEl.value = speedEl.max; speedEl.oninput(); }
+  glowEl.max = GOD.on ? 3 : 0.6; if (+glowEl.value > +glowEl.max) { glowEl.value = glowEl.max; glowEl.oninput(); }
+  cloudSizeEl.max = GOD.on ? 4 : 1.2; if (+cloudSizeEl.value > +cloudSizeEl.max) { cloudSizeEl.value = cloudSizeEl.max; cloudSizeEl.oninput(); }
+  godSyncToggles(); rebuildElSel();
+}
+function godSave() {
+  if (!GOD.on) return null;
+  const phys = {}; for (const p of GP) phys[p[0]] = p[2]();
+  return { phys, over: world.over, tog: { thermo: GOD.thermo, noble: GOD.nobleBond, metalCov: GOD.metalCovalent, noIonic: GOD.noIonic, cap: GOD.capOverride } };
+}
+function godLoad(g) {
+  resetPhysics();
+  if (!g || typeof g !== 'object') { setGod(false); return; }
+  setGod(true);
+  for (const p of GP) if (g.phys && Number.isFinite(+g.phys[p[0]])) p[3](+g.phys[p[0]]);
+  const t = g.tog || {};
+  GOD.thermo = t.thermo !== false; GOD.nobleBond = !!t.noble; GOD.metalCovalent = !!t.metalCov; GOD.noIonic = !!t.noIonic;
+  GOD.capOverride = Number.isFinite(+t.cap) && t.cap !== null ? +t.cap : null;
+  for (const sym in g.over || {}) { const e = BUILTIN.find(x => x.sym === sym); if (e) { applyDef(e, g.over[sym]); world.over[sym] = e.def; } }
+  godShowAll(); godSyncToggles();
+}
+$('tGod').onchange = e => setGod(e.target.checked);
+$('gThermo').onchange = e => { GOD.thermo = e.target.checked; };
+$('gNoble').onchange = e => { GOD.nobleBond = e.target.checked; };
+$('gMetalCov').onchange = e => { GOD.metalCovalent = e.target.checked; };
+$('gNoIonic').onchange = e => { GOD.noIonic = e.target.checked; };
+const capApply = () => { GOD.capOverride = $('gCapOn').checked ? Math.max(0, Math.round(+$('gCap').value) || 0) : null; };
+$('gCapOn').onchange = capApply; $('gCap').onchange = capApply;
+$('gTemp').onchange = () => { const v = Math.max(0, +$('gTemp').value || 0); if (v > +tempEl.max) tempEl.max = v; tempEl.value = v; syncTemp(); };
+tempEl.addEventListener('input', () => { $('gTemp').value = Math.round(+tempEl.value); });
+$('gEditSel').onclick = () => { const e = selected(); if (e) openEditor(e); else note('Pick an element first.'); };
+$('gNewEl').onclick = () => openEditor(null);
+$('gResetEl').onclick = () => { restoreBuiltins(); world.over = {}; refreshAtomParams(); refreshBonds(); rebuildElSel(); note('All real elements are back to normal.'); };
+$('gAdd').onclick = () => { const n = Math.min(5000, Math.max(1, Math.round(+$('gCount').value) || 1)); const e = selected(); if (e) spawn(e, n); };
+$('gFreeze').onclick = () => { for (const a of atoms) { a.frozen = true; a.vx = a.vy = a.vz = 0; } };
+$('gThaw').onclick = () => { for (const a of atoms) a.frozen = false; };
+$('gStop').onclick = () => { for (const a of atoms) a.vx = a.vy = a.vz = 0; };
+$('gKick').onclick = () => { for (const a of atoms) { const s = Math.sqrt(T_SIM / a.m); a.vx = s * gauss(); a.vy = s * gauss(); a.vz = s * gauss(); } };
+$('gBreak').onclick = () => { for (const b of bonds.slice()) breakBond(b); };
+$('gPhysReset').onclick = () => { resetPhysics(); note('Physics is back to normal.'); };
+window.addEventListener('keydown', e => {
+  if (!GOD.on || ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName) || inMenu) return;
+  const k = e.key.toLowerCase();
+  if (k === 'x' && hoverAtom) {
+    const a = hoverAtom;
+    for (const b of a.bonds.slice()) breakBond(b);
+    atoms.splice(atoms.indexOf(a), 1); hoverAtom = null; layoutDirty = chargeDirty = true;
+  }
+  if (k === 'f' && hoverAtom) { hoverAtom.frozen = !hoverAtom.frozen; hoverAtom.vx = hoverAtom.vy = hoverAtom.vz = 0; }
+});
+
+// ===================== MULTIPLAYER =====================
+// Multiplayer through a small relay server (server.js). One player hosts: their browser runs the simulation and sends everyone
+// else the atoms about 12 times a second. Guests only draw what they receive and send their actions to the host (add atoms,
+// drag, temperature, pointer position). The relay only passes messages along, over one ordinary WebSocket per player, so it
+// works on networks that block direct browser-to-browser links. The host gets a 4 letter room code; friends type it to join.
+const MP = { role: null, peers: [], nextPid: 1, name: 'Player', hostLink: null, me: null, players: [], byId: new Map(), parts: null,
+  cursors: new Map(), tok: 0, ws: null, room: null, lastState: 0, lastCur: 0, lastW: '', seq: 0, tempAt: 0, grabAt: 0, hostName: '' };
+const MP_COLORS = ['#ff6b6b', '#4dabf7', '#51cf66', '#ffd43b', '#cc5de8', '#ff922b', '#20c997'];
+const MP_PROTO = 1, MP_MAX_ATOMS = 3000;
+const remoteGrabs = new Map();
+const finite = (v, d = 0) => (Number.isFinite(+v) ? +v : d);
+const r1 = v => Math.round(v * 10) / 10;
+
+// ---- relay connection ----
+function relayBase() {
+  if (location.protocol === 'http:' || location.protocol === 'https:') return location.host;
+  let s = ''; try { s = localStorage.getItem('al_server') || ''; } catch (e) {}
+  return s.trim().replace(/^[a-z]+:\/\//i, '').replace(/[\/?#].*$/, '');
+}
+function relayUrl() {
+  const h = relayBase(); if (!h) return null;
+  const local = /^(localhost|127\.|192\.168\.|10\.)/.test(h);
+  return (location.protocol === 'http:' || local ? 'ws://' : 'wss://') + h;
+}
+function relaySend(ws, o) { try { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); } catch (e) {} }
+// Free hosting services put a server to sleep when nobody uses it, so the first connection can take a while: keep trying.
+function relayOpen(status, isCancelled) {
+  return new Promise((resolve, reject) => {
+    const url = relayUrl(); if (!url) return reject(new Error('NOSERVER'));
+    const t0 = performance.now(); let tries = 0;
+    const attempt = () => {
+      if (isCancelled && isCancelled()) return reject(new Error('CANCELLED'));
+      if (performance.now() - t0 > 80000) return reject(new Error('Could not reach the server. Check the address, or your network may be blocking it.'));
+      let ws; try { ws = new WebSocket(url); } catch (e) { return reject(new Error('That server address does not look right.')); }
+      let settled = false;
+      const retry = () => { if (settled) return; settled = true; try { ws.close(); } catch (e) {} tries++; if (tries >= 2) status('Waking the server up. The first connection can take up to a minute...'); setTimeout(attempt, 2500); };
+      const guard = setTimeout(retry, 12000);
+      ws.onopen = () => { if (settled) return; settled = true; clearTimeout(guard); resolve(ws); };
+      ws.onerror = () => { clearTimeout(guard); retry(); };
+    };
+    attempt();
+  });
+}
+function mpServerModal(retry) {
+  let cur = ''; try { cur = localStorage.getItem('al_server') || ''; } catch (e) {}
+  mpModal('Server address', `<p>This page was opened as a file, so it needs to know where your Atom Lab server is. Type its address, like <b>atomlab.onrender.com</b>. Or just open that address in your browser and play from there.</p>
+    <input id="mpSrv" type="text" placeholder="atomlab.onrender.com" style="width:100%" value="">
+    <div class="row" style="margin-top:8px"><button id="mpGo" class="on">Save</button><button id="mpX">Cancel</button></div>`);
+  $('mpSrv').value = cur; $('mpX').onclick = () => { $('mpModal').style.display = 'none'; };
+  $('mpGo').onclick = () => { try { localStorage.setItem('al_server', $('mpSrv').value.trim()); } catch (e) {} if (relayBase()) retry(); };
+}
+
+// ---- the dialog ----
+function mpModal(title, html) { $('mpTitle').textContent = title; $('mpBody').innerHTML = html; $('mpModal').style.display = 'flex'; }
+function mpModalClose() { $('mpModal').style.display = 'none'; for (const p of MP.peers.slice()) if (!p.open) mpDropPeer(p); }
+const copyBtn = (btn, ta) => { btn.onclick = () => { ta.select(); try { navigator.clipboard.writeText(ta.value).then(() => note('Copied.'), () => document.execCommand('copy')); } catch (e) { document.execCommand('copy'); } }; };
+
+// ---- messaging ----
+function sendTo(dc, m) { try { if (dc && dc.readyState === 'open') dc.send(typeof m === 'string' ? m : JSON.stringify(m)); } catch (e) {} }
+function mpToHost(m) { if (MP.hostLink) sendTo(MP.hostLink.dc, m); }
+function broadcast(m, except) { const t = JSON.stringify(m); for (const p of MP.peers) if (p.open && p !== except) sendTo(p.dc, t); }
+function myName() { return ($('mpName').value || 'Player').trim().slice(0, 16) || 'Player'; }
+
+// ================= HOST =================
+function mpPlayersList() { return [{ pid: 0, name: myName(), color: MP_COLORS[0] }].concat(MP.peers.filter(p => p.open).map(p => ({ pid: p.pid, name: p.name, color: p.color }))); }
+function mpRenderRoster() {
+  const list = MP.role === 'host' ? mpPlayersList() : MP.players;
+  const html = list.map(p => `<div><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${/^#[0-9a-f]{6}$/i.test(p.color) ? p.color : '#999'};margin-right:6px"></span><span class="mpn"></span></div>`).join('');
+  for (const id of ['mpList', 'mpGList']) { const el = $(id); el.innerHTML = html; el.querySelectorAll('.mpn').forEach((n, i) => { n.textContent = list[i].name + (MP.role === 'host' && i === 0 ? ' (you, host)' : ''); }); }
+}
+function mpPushPlayers() { mpRenderRoster(); broadcast({ t: 'players', list: mpPlayersList() }); }
+function mpNewPeer(gid) {
+  const used = new Set(MP.peers.map(p => p.color)); const color = MP_COLORS.find(c => !used.has(c) && c !== MP_COLORS[0]) || MP_COLORS[1 + (MP.nextPid % 6)];
+  const ws = MP.ws;
+  const dc = { readyState: 'open', get bufferedAmount() { return ws ? ws.bufferedAmount : 0; }, send(s) { relaySend(ws, { op: 'msg', gid, d: s }); } };
+  const peer = { pid: MP.nextPid++, gid, dc, name: 'Player', color, open: true, grab: null };
+  MP.peers.push(peer);
+  mpPushPlayers();
+  sendTo(dc, { t: 'hello', pid: peer.pid, color: peer.color, host: myName(), v: MP_PROTO, allow: mpAllow() });
+  sendTo(dc, worldMsg());
+  mpSendState(true);
+  note('A player joined.'); if ($('mpModal').style.display === 'flex') mpModalClose();
+  return peer;
+}
+function mpDropPeer(p) {
+  const i = MP.peers.indexOf(p); if (i < 0) return;
+  MP.peers.splice(i, 1);
+  const g = remoteGrabs.get(p.pid); if (g) { for (const m of g.set) m.held = false; remoteGrabs.delete(p.pid); }
+  if (MP.ws) relaySend(MP.ws, { op: 'kick', gid: p.gid });
+  const c = MP.cursors.get(p.pid); if (c) { c.el.remove(); MP.cursors.delete(p.pid); }
+  if (p.open) { note(`${p.name} left.`); mpPushPlayers(); }
+}
+function mpAllow() { return { clear: $('mpAllowC').checked, temp: $('mpAllowT').checked }; }
+async function mpHostStart() {
+  if (inMenu) { note('Open a world first, then host it.'); return; }
+  if (MP.role) return;
+  const tok = ++MP.tok;
+  mpModal('Starting your game', `<p id="mpMsg">Connecting to the server...</p><div class="row"><button id="mpX">Cancel</button></div>`);
+  $('mpX').onclick = () => { MP.tok++; $('mpModal').style.display = 'none'; };
+  const status = t => { const el = $('mpMsg'); if (el && tok === MP.tok) el.textContent = t; };
+  let ws;
+  try { ws = await relayOpen(status, () => tok !== MP.tok); }
+  catch (e) { if (e.message === 'CANCELLED') return; if (e.message === 'NOSERVER') return mpServerModal(mpHostStart); status(e.message); return; }
+  if (tok !== MP.tok) { try { ws.close(); } catch (e) {} return; }
+  MP.ws = ws; MP.name = myName();
+  ws.onmessage = e => {
+    let m; try { m = JSON.parse(e.data); } catch (err) { return; }
+    if (!m || typeof m !== 'object') return;
+    if (m.op === 'hosted') {
+      MP.role = 'host'; MP.room = String(m.room || '').replace(/[^A-Z0-9]/g, '');
+      $('mpIdle').style.display = 'none'; $('mpHosting').style.display = ''; $('mpName').disabled = true;
+      $('mpCodeTxt').textContent = MP.room; mpRenderRoster(); mpInvite();
+    } else if (m.op === 'join') { if (MP.role === 'host') mpNewPeer(finite(m.gid)); }
+    else if (m.op === 'leave') { const p = MP.peers.find(x => x.gid === m.gid); if (p) mpDropPeer(p); }
+    else if (m.op === 'msg') { const p = MP.peers.find(x => x.gid === m.gid); if (p) hostOnMsg(p, m.d); }
+    else if (m.op === 'error') note(String(m.msg || 'Server error').slice(0, 200));
+  };
+  ws.onclose = () => { if (MP.ws === ws) { note('Lost connection to the server. Hosting stopped.'); mpHostStop(); } };
+  relaySend(ws, { op: 'host' });
+}
+function mpInvite() {
+  if (MP.role !== 'host' || !MP.room) return;
+  const link = (location.protocol === 'file:' ? 'https://' + relayBase() : location.origin) + '/?room=' + MP.room;
+  mpModal('Invite a player', `<p>Tell your friend this code:</p>
+    <div style="font-size:44px;letter-spacing:10px;text-align:center;font-weight:700;margin:8px 0 4px">${MP.room}</div>
+    <p>They open the game, click <i>Join a friend's game</i> and type it. Or send them this link and it joins by itself:</p>
+    <textarea id="mpOut" readonly style="height:48px"></textarea>
+    <div class="row" style="margin-top:6px"><button id="mpCopy" class="on">Copy link</button><button id="mpCopyC">Copy code</button><button id="mpX">Close</button></div>
+    <div id="mpMsg" style="color:var(--dim);margin-top:6px;min-height:18px">Waiting for players to join. You can keep playing.</div>`);
+  $('mpOut').value = link; copyBtn($('mpCopy'), $('mpOut'));
+  $('mpCopyC').onclick = () => { try { navigator.clipboard.writeText(MP.room).then(() => note('Code copied.')); } catch (e) {} };
+  $('mpX').onclick = mpModalClose;
+}
+function mpHostStop() {
+  const ws = MP.ws; MP.ws = null; MP.tok++;
+  for (const p of MP.peers.slice()) mpDropPeer(p);
+  if (ws) { ws.onclose = null; try { ws.close(); } catch (e) {} }
+  remoteGrabs.clear(); MP.role = null; MP.room = null;
+  $('mpIdle').style.display = ''; $('mpHosting').style.display = 'none'; $('mpName').disabled = false;
+  for (const c of MP.cursors.values()) c.el.remove(); MP.cursors.clear();
+}
+function worldMsg() { return { t: 'w', mode: world.mode, defs: world.defs, over: world.over }; }
+function hostOnMsg(peer, raw) {
+  let m; try { m = JSON.parse(raw); } catch (e) { return; }
+  if (!m || typeof m !== 'object') return;
+  switch (m.t) {
+    case 'name': peer.name = String(m.name || 'Player').slice(0, 16); mpPushPlayers(); break;
+    case 'add': {
+      const el = BY_SYM[m.key]; if (!el) break;
+      const n = Math.max(1, Math.min(200, Math.round(finite(m.n, 1))));
+      if (atoms.length + n <= MP_MAX_ATOMS) spawn(el, n); else sendTo(peer.dc, { t: 'note', msg: `The world is full (${MP_MAX_ATOMS} atoms).` });
+      break;
+    }
+    case 'addAt': {
+      const el = BY_SYM[m.key]; if (!el || !Array.isArray(m.p) || atoms.length >= MP_MAX_ATOMS) break;
+      const p = m.p.map(v => Math.max(-1e5, Math.min(1e5, finite(v)))); addAtom(el, p[0], p[1], p[2], true); break;
+    }
+    case 'cfg':
+      if (mpAllow().temp) { const K = Math.max(0, finite(m.T, 300)); if (K > +tempEl.max) tempEl.max = Math.min(K, 1e6); tempEl.value = K; syncTemp(); } break;
+    case 'clear':
+      if (mpAllow().clear) { clearAll(); remoteGrabs.clear(); } else sendTo(peer.dc, { t: 'note', msg: 'The host has not allowed clearing the world.' }); break;
+    case 'grab': {
+      const a = atoms.find(x => x.id === m.id); if (!a || remoteGrabs.has(peer.pid)) break;
+      const set = m.whole ? molecules().find(x => x.includes(a)) || [a] : [a];
+      for (const x of set) { x.held = true; x.vx = x.vy = x.vz = 0; }
+      remoteGrabs.set(peer.pid, { a, set, target: null }); break;
+    }
+    case 'move': { const g = remoteGrabs.get(peer.pid); if (g && Array.isArray(m.p)) g.target = m.p.map(v => Math.max(-1e5, Math.min(1e5, finite(v)))); break; }
+    case 'rel': { const g = remoteGrabs.get(peer.pid); if (g) { for (const x of g.set) x.held = false; remoteGrabs.delete(peer.pid); } break; }
+    case 'cur':
+      if (Array.isArray(m.p)) { const p = m.p.map(v => finite(v)); mpShowCursor(peer.pid, peer.name, peer.color, p); broadcast({ t: 'cur', who: peer.pid, name: peer.name, color: peer.color, p }, peer); }
+      break;
+  }
+}
+// Remote players dragging: the same limited-speed pull as the local drag tool, toward the point each guest sends.
+function applyRemoteGrabs() {
+  for (const [pid, g] of remoteGrabs) {
+    if (!g.target) continue;
+    if (!atoms.includes(g.a)) { for (const x of g.set) x.held = false; remoteGrabs.delete(pid); continue; }
+    const a = g.a;
+    let dx = g.target[0] - a.x, dy = g.target[1] - a.y, dz = g.target[2] - a.z;
+    const len = Math.hypot(dx, dy, dz);
+    if (len > GRAB_MAX_STEP) { const f = GRAB_MAX_STEP / len; dx *= f; dy *= f; dz *= f; }
+    const sp = Math.hypot(dx, dy, dz) / CFG.dt, c = sp > THROW_MAX ? THROW_MAX / sp : 1;
+    for (const m of g.set) { m.x += dx; m.y += dy; m.z += dz; m.vx = dx / CFG.dt * c; m.vy = dy / CFG.dt * c; m.vz = dz / CFG.dt * c; }
+  }
+}
+// State to guests: atoms are sent in chunks (a data channel message should stay small), bonds and hydrogen bonds with the first chunk.
+function mpSendState(force) {
+  const open = MP.peers.filter(p => p.open && (force || p.dc.bufferedAmount < 200000));
+  if (!open.length) return;
+  const keys = [], kidx = new Map(), rows = [];
+  for (const a of atoms) { let k = kidx.get(a.el.sym); if (k === undefined) { k = keys.length; keys.push(a.el.sym); kidx.set(a.el.sym, k); } rows.push([a.id, k, r1(a.x), r1(a.y), r1(a.z), a.frozen ? 1 : 0]); }
+  const CH = 400, parts = Math.max(1, Math.ceil(rows.length / CH)), seq = ++MP.seq;
+  for (let i = 0; i < parts; i++) {
+    const m = { t: 's', q: seq, i, n: parts, a: rows.slice(i * CH, (i + 1) * CH) };
+    if (i === 0) { m.k = keys; m.b = bonds.map(b => [b.a.id, b.b.id, b.order, b.ionic ? 1 : 0]); m.h = hbonds.map(h => [h.h.id, h.x.id, h.d.id, Math.round(h.str * 100)]); m.T = +tempEl.value; m.na = rows.length; }
+    else m.k = keys;
+    const t = JSON.stringify(m); for (const p of open) sendTo(p.dc, t);
+  }
+}
+
+// ================= GUEST =================
+function mpJoinModal(prefill) {
+  mpModal("Join a friend's game", `<p>Type the 4 letter code your friend sees.</p>
+    <input id="mpRoom" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" style="width:100%;font-size:32px;letter-spacing:10px;text-align:center;text-transform:uppercase">
+    <div class="row" style="margin-top:8px"><button id="mpGo" class="on">Join</button><button id="mpX">Cancel</button></div>
+    <div id="mpMsg" style="color:var(--dim);margin-top:6px;min-height:18px"></div>`);
+  const inp = $('mpRoom'); let busy = false;
+  $('mpX').onclick = () => { MP.tok++; $('mpModal').style.display = 'none'; };
+  const go = $('mpGo').onclick = async () => {
+    const room = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (room.length < 4) { $('mpMsg').textContent = 'The code has 4 letters or numbers.'; return; }
+    if (busy) return; busy = true;
+    try { await mpGuestConnect(room); } finally { busy = false; }
+  };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  inp.focus();
+  if (prefill) { inp.value = prefill; go(); }
+}
+async function mpGuestConnect(room) {
+  const tok = ++MP.tok;
+  const msg = t => { const el = $('mpMsg'); if (el && tok === MP.tok) el.textContent = t; };
+  msg('Connecting to the server...');
+  let ws;
+  try { ws = await relayOpen(msg, () => tok !== MP.tok); }
+  catch (e) { if (e.message === 'CANCELLED') return; if (e.message === 'NOSERVER') return mpServerModal(() => mpJoinModal(room)); msg(e.message); return; }
+  if (tok !== MP.tok) { try { ws.close(); } catch (e) {} return; }
+  const st = { started: false, failed: false };
+  const dc = { readyState: 'open', send(s) { relaySend(ws, { op: 'msg', d: s }); } };
+  MP.hostLink = { ws, dc };
+  ws.onmessage = e => {
+    let m; try { m = JSON.parse(e.data); } catch (err) { return; }
+    if (!m || typeof m !== 'object') return;
+    if (m.op === 'joined') { msg('Joined. Getting the world...'); sendTo(dc, { t: 'name', name: myName() }); }
+    else if (m.op === 'error') { st.failed = true; msg(String(m.msg || 'Could not join.').slice(0, 200)); try { ws.close(); } catch (err) {} }
+    else if (m.op === 'closed') mpLeave('The host left the game.');
+    else if (m.op === 'msg') guestHandle(m.d, st);
+  };
+  ws.onclose = () => { if (MP.hostLink && MP.hostLink.ws === ws) { if (st.failed) { MP.hostLink = null; return; } mpLeave(st.started ? 'Lost connection to the game.' : 'Could not connect.'); } };
+  relaySend(ws, { op: 'join', room });
+}
+function guestHandle(raw, st) {
+  let m; try { m = JSON.parse(raw); } catch (err) { return; }
+  if (!m || typeof m !== 'object') return;
+  if (m.t === 'hello') {
+    if (m.v !== MP_PROTO) { note('The host has a different version of Atom Lab.'); mpLeave(); return; }
+    MP.me = { pid: finite(m.pid), color: m.color }; MP.hostName = String(m.host || 'Host').slice(0, 16);
+  } else if (m.t === 'w') {
+    guestWorld(m);
+    if (!st.started) { st.started = true; mpEnterGuest(); }
+  } else if (m.t === 's') guestState(m);
+  else if (m.t === 'players') { MP.players = (m.list || []).slice(0, 12).map(p => ({ pid: finite(p.pid), name: String(p.name || '').slice(0, 16), color: String(p.color || '') })); mpRenderRoster(); }
+  else if (m.t === 'cur') { if (Array.isArray(m.p) && m.who !== (MP.me && MP.me.pid)) mpShowCursor(finite(m.who), String(m.name || '').slice(0, 16), String(m.color || '#fff'), m.p.map(v => finite(v))); }
+  else if (m.t === 'note') note(String(m.msg || '').slice(0, 200));
+}
+function mpAutoJoin() {
+  let r = ''; try { r = (new URLSearchParams(location.search).get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); } catch (e) {}
+  if (r.length === 4) { try { history.replaceState(null, '', location.pathname); } catch (e) {} mpJoinModal(r); }
+}
+const okColor = c => (/^#[0-9a-f]{6}$/i.test(c) ? c : '#4aa3ff');
+function cleanDef(d) {
+  if (!d || typeof d !== 'object') return null;
+  const o = { name: String(d.name || 'X').slice(0, 24), sym: String(d.sym || 'X').replace(/[^A-Za-z]/g, '').slice(0, 3) || 'X', zs: finite(d.zs, 6), mass: Math.max(0.001, finite(d.mass, 12)), rc: Math.max(1, finite(d.rc, 77)),
+    en: finite(d.en, 2.5), ve: Math.max(0, Math.round(finite(d.ve, 4))), period: Math.min(30, Math.max(1, Math.round(finite(d.period, 2)))), block: ['s', 'd', 'f'].includes(d.block) ? d.block : 's',
+    color: okColor(d.color), metal: !!d.metal, noble: !!d.noble, ionic: !!d.ionic, cap: d.cap == null || d.cap === '' ? null : Math.max(0, Math.round(finite(d.cap, 0))) };
+  o.sym = o.sym[0].toUpperCase() + o.sym.slice(1).toLowerCase();
+  return o;
+}
+// The host's element table (custom elements and edited real ones), so both sides draw the same atoms.
+function guestWorld(m) {
+  resetElements();
+  world.mode = m.mode === 'custom' ? 'custom' : 'basic'; world.defs = [];
+  for (const d0 of (Array.isArray(m.defs) ? m.defs : []).slice(0, 200)) { const d = cleanDef(d0); if (d) { const el = makeElement(d); world.defs.push(el.def); } }
+  for (const sym in m.over || {}) { const e = BUILTIN.find(x => x.sym === sym), d = cleanDef(m.over[sym]); if (e && d) { d.sym = e.sym; applyDef(e, d); world.over[sym] = e.def; } }
+  rebuildElSel();
+}
+function guestState(m) {
+  if (!MP.parts || MP.parts.q !== m.q) { if (MP.parts && m.q < MP.parts.q) return; MP.parts = { q: m.q, n: finite(m.n, 1), got: new Map(), meta: null }; }
+  const P = MP.parts; P.got.set(m.i, m.a || []); if (m.i === 0) P.meta = m;
+  if (P.got.size < P.n || !P.meta) return;
+  MP.parts = null;
+  const meta = P.meta, keys = meta.k || [], seen = new Set();
+  for (let i = 0; i < P.n; i++) for (const r of P.got.get(i) || []) {
+    if (!Array.isArray(r) || r.length < 5) continue;
+    const el = BY_SYM[keys[r[1]]]; if (!el) continue;
+    const id = r[0], x = finite(r[2]), y = finite(r[3]), z = finite(r[4]);
+    let a = MP.byId.get(id);
+    if (!a) { a = addAtom(el, x, y, z, false); a.id = id; MP.byId.set(id, a); } else if (a.el !== el) { a.el = el; }
+    a.rc = el.rc; a.m = el.mass; a.tx = x; a.ty = y; a.tz = z; a.frozen = !!r[5]; seen.add(id);
+  }
+  if (seen.size !== atoms.length) { atoms = atoms.filter(a => seen.has(a.id)); for (const id of [...MP.byId.keys()]) if (!seen.has(id)) MP.byId.delete(id); }
+  for (const a of atoms) a.bonds = [];
+  bonds = [];
+  for (const r of meta.b || []) { const A = MP.byId.get(r[0]), B = MP.byId.get(r[1]); if (!A || !B) continue; const od = Math.max(1, Math.min(3, finite(r[2], 1))), bd = { a: A, b: B, order: od, ionic: !!r[3], Eb: bondEnergy(A, B, od), r0: r[3] ? 1.05 * (A.rc + B.rc) : (A.rc + B.rc) * (od === 1 ? 1 : od === 2 ? 0.87 : 0.78) }; bonds.push(bd); A.bonds.push(bd); B.bonds.push(bd); }
+  hbonds.length = 0;
+  for (const r of meta.h || []) { const H = MP.byId.get(r[0]), X = MP.byId.get(r[1]), D = MP.byId.get(r[2]); if (H && X && D) hbonds.push({ h: H, x: X, d: D, str: finite(r[3]) / 100 }); }
+  computeCharges();
+  if (performance.now() - MP.tempAt > 800 && Number.isFinite(+meta.T)) { if (+meta.T > +tempEl.max) tempEl.max = +meta.T; tempEl.value = meta.T; syncTemp(); }
+}
+// Positions arrive 12 times a second, so each frame eases the atoms toward the latest ones.
+function guestSmooth() {
+  for (const a of atoms) {
+    if (a.tx === undefined) continue;
+    const dx = a.tx - a.x, dy = a.ty - a.y, dz = a.tz - a.z;
+    if (dx * dx + dy * dy + dz * dz > 250000) { a.x = a.tx; a.y = a.ty; a.z = a.tz; } else { a.x += dx * 0.35; a.y += dy * 0.35; a.z += dz * 0.35; }
+  }
+}
+function mpGrabSend() {
+  const now = performance.now(); if (now - MP.grabAt < 35 || !grab) return; MP.grabAt = now;
+  const t = pointerToPlane(grab.px, grab.py, grab.zv);
+  mpToHost({ t: 'move', p: [t[0] + grab.off[0], t[1] + grab.off[1], t[2] + grab.off[2]] });
+}
+function mpEnterGuest() {
+  MP.role = 'guest'; clearAll(); MP.byId.clear(); MP.parts = null; world.slot = -1;
+  hideMenu(); resetView(); zoom = zoomTarget;
+  for (const id of ['mSave', 'mMenu', 'pause']) $(id).style.display = 'none';
+  $('tGod').parentElement.style.display = 'none'; $('godBox').style.display = 'none'; $('mpName').disabled = true;
+  $('mpIdle').style.display = 'none'; $('mpGuest').style.display = '';
+  $('slotName').textContent = `Playing in ${MP.hostName}'s game`;
+  $('mpModal').style.display = 'none'; mpRenderRoster(); note('Connected. Drag atoms, add atoms, change the temperature.');
+}
+function mpLeave(msg) {
+  const was = MP.role;
+  if (MP.hostLink) { try { MP.hostLink.ws.onclose = null; MP.hostLink.ws.close(); } catch (e) {} MP.hostLink = null; }
+  MP.role = null; MP.byId.clear(); MP.parts = null; grab = null;
+  for (const c of MP.cursors.values()) c.el.remove(); MP.cursors.clear();
+  if (was === 'guest') {
+    for (const id of ['mSave', 'mMenu', 'pause']) $(id).style.display = '';
+    $('tGod').parentElement.style.display = ''; $('mpName').disabled = false;
+    $('mpIdle').style.display = ''; $('mpGuest').style.display = 'none'; $('slotName').textContent = '';
+    clearAll(); resetElements(); world.mode = 'basic'; rebuildElSel(); startScreen();
+  }
+  if (msg) note(msg);
+}
+// ================= both sides =================
+function mpShowCursor(who, name, color, p) {
+  let c = MP.cursors.get(who);
+  if (!c) { const el = document.createElement('div'); el.className = 'mpc'; el.innerHTML = '<i></i><b></b>'; $('mpCursors').appendChild(el); c = { el, p, t: 0 }; MP.cursors.set(who, c); }
+  c.p = p; c.t = performance.now();
+  c.el.querySelector('b').textContent = name; c.el.querySelector('b').style.background = okColor(color); c.el.querySelector('i').style.background = okColor(color);
+}
+function mpTick(now, VP) {
+  if (MP.role === 'host') {
+    if (now - MP.lastState > 80) { MP.lastState = now; mpSendState(false); }
+    if (now - (MP.lastWCheck || 0) > 1000) {
+      MP.lastWCheck = now; const w = JSON.stringify(worldMsg());
+      if (w !== MP.lastW) { MP.lastW = w; broadcast(worldMsg()); }
+    }
+  }
+  if (MP.role && now - MP.lastCur > 70 && mouse.x > -1000) {
+    MP.lastCur = now;
+    const p = toWorldOnPlane(mouse.x, mouse.y).map(r1);
+    if (MP.role === 'host') broadcast({ t: 'cur', who: 0, name: myName(), color: MP_COLORS[0], p }); else mpToHost({ t: 'cur', p });
+  }
+  for (const [who, c] of MP.cursors) {
+    if (now - c.t > 3000) { c.el.style.display = 'none'; continue; }
+    const q = screenOf(VP, c.p[0], c.p[1], c.p[2]);
+    c.el.style.display = q.w > 0 ? '' : 'none'; c.el.style.left = q.sx + 'px'; c.el.style.top = q.sy + 'px';
+  }
+}
+$('mpHost').onclick = mpHostStart;
+$('mpInvite').onclick = mpInvite;
+$('mpStop').onclick = mpHostStop;
+$('mpLeave').onclick = () => mpLeave('You left the game.');
+$('mpName').onchange = () => { if (MP.role === 'host') mpPushPlayers(); };
+$('mpAllowT').onchange = $('mpAllowC').onchange = () => broadcast({ t: 'hello', pid: -1, color: '', host: myName(), v: MP_PROTO, allow: mpAllow() });
+window.addEventListener('pagehide', () => { if (MP.role === 'host') mpHostStop(); else if (MP.hostLink) try { MP.hostLink.ws.close(); } catch (e) {} });
+
+rebuildElSel();
+startScreen();
+requestAnimationFrame(frame);
+mpAutoJoin();
+</script>
+</body>
+</html>
